@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TWIN LINK: CO-OP DUNGEON</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#05060c;color:#dfe8ff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#app{position:fixed;left:0;top:0;width:100%;height:100vh;height:100dvh;display:flex;flex-direction:column}
+#view{position:relative;height:75%;width:100%}
+#cv{width:100%;height:100%;display:block}
+#ctrl{height:25%;width:100%;background:linear-gradient(#0d1020,#07080f);border-top:2px solid #1d2748;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.pad{flex:1;display:flex;position:relative;min-width:0;--c:#2fe6ff}
+.pad+.pad{border-left:2px solid #1d2748}
+.joy{flex:1.25;position:relative;overflow:hidden}
+.joy .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;border:2px dashed var(--c);opacity:.28}
+.base,.knob{position:absolute;border-radius:50%;pointer-events:none;display:none;transform:translate(-50%,-50%)}
+.base{width:108px;height:108px;border:2px solid var(--c);background:rgba(255,255,255,.03);box-shadow:0 0 18px var(--c);opacity:.7}
+.knob{width:48px;height:48px;background:var(--c);box-shadow:0 0 16px var(--c)}
+.actw{flex:1;display:flex;align-items:center;justify-content:center}
+.act{width:min(104px,92%,17vh);aspect-ratio:1;border-radius:50%;padding:6px;background:conic-gradient(var(--c) var(--p,360deg),#20263d 0);box-shadow:0 0 18px rgba(80,140,255,.25);cursor:pointer}
+.act span{width:100%;height:100%;border-radius:50%;background:#0c1022;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:12px;line-height:1.25;color:var(--c);white-space:pre-line;pointer-events:none}
+.act.on span{background:#1b2447}
+.act.use span{background:var(--c);color:#050814}
+.plabel{position:absolute;top:3px;left:8px;font-size:10px;font-weight:700;color:var(--c);opacity:.7;pointer-events:none}
+.screen{position:fixed;inset:0;background:radial-gradient(circle at 50% 20%,#14204a,#05060c 70%);display:none;flex-direction:column;align-items:center;overflow-y:auto;touch-action:pan-y;padding:22px 16px 40px;z-index:10}
+.screen.show{display:flex}
+.screen>*{width:100%;max-width:440px;flex-shrink:0}
+h1{font-size:34px;text-align:center;letter-spacing:3px;margin-top:3vh;text-shadow:0 0 18px #2fe6ff}
+h1 b{color:#ffb12f;text-shadow:0 0 18px #ff8a00}
+.sub{text-align:center;letter-spacing:5px;font-size:12px;opacity:.7;margin:4px 0 22px}
+h2{text-align:center;margin:8px 0 12px;font-size:20px}
+button.b{border:2px solid #2fe6ff;background:#0b1530;color:#e8fbff;font:800 15px system-ui,sans-serif;padding:14px;border-radius:12px;margin-top:10px;cursor:pointer;touch-action:manipulation}
+button.b.o{border-color:#ffb12f}
+button.b.g{border-color:#4a557c;color:#aab6dd}
+button.b:disabled{opacity:.4}
+.card{background:rgba(12,18,40,.85);border:1px solid #27335f;border-radius:14px;padding:14px;margin-top:12px}
+.card p{font-size:13px;line-height:1.5;opacity:.85}
+textarea{width:100%;height:84px;margin-top:8px;background:#03050c;color:#9ff;border:1px solid #33457c;border-radius:8px;padding:8px;font:11px monospace;word-break:break-all;resize:none;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+.card button.b{width:100%}
+label.chk{display:flex;gap:8px;font-size:12px;opacity:.85;margin-top:12px;align-items:flex-start}
+.qr{display:block;width:min(100%,340px,52vh);aspect-ratio:1;margin:10px auto 0;background:#fff;border-radius:8px;image-rendering:pixelated}
+details{margin-top:12px}
+summary{cursor:pointer;font-size:13px;opacity:.8;padding:8px 0}
+#scan{position:fixed;inset:0;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;padding:16px;text-align:center}
+#scan.show{display:flex}
+#scan video{width:100%;max-width:460px;max-height:66vh;border-radius:14px;border:2px solid #2fe6ff;object-fit:cover}
+#scan p{margin-top:12px;font-size:15px}
+#scan button{width:240px}
+.status{text-align:center;font-size:13px;min-height:20px;margin-top:10px;color:#ffd87a}
+.hide{display:none!important}
+#over{position:fixed;inset:0;background:rgba(3,4,10,.84);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:9;padding:20px;text-align:center}
+#over.show{display:flex}
+#over h2{font-size:30px;color:#ff4d6d;text-shadow:0 0 20px #ff004c}
+#over{overflow-y:auto;justify-content:safe center}
+#over>*{flex-shrink:0}
+#over button{width:240px}
+#quit{position:absolute;left:8px;top:98px;width:30px;height:30px;border-radius:8px;border:1px solid #3a4670;background:rgba(8,10,22,.7);color:#aab;font-size:15px;z-index:3}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"><canvas id="cv"></canvas><button id="quit">✕</button></div>
+  <div id="ctrl"></div>
+</div>
+
+<div id="menu" class="screen show">
+  <h1>TWIN <b>LINK</b></h1>
+  <div class="sub">CO-OP DUNGEON</div>
+  <div class="card">
+    <h2>📶 2 uređaja (lokalni Wi-Fi)</h2>
+    <p>WebRTC izravna veza, bez servera. Oba uređaja moraju biti na istoj Wi-Fi mreži.</p>
+    <button class="b" id="bHost">KREIRAJ SOBU (Igrač 1)</button>
+    <button class="b o" id="bJoin">PRIDRUŽI SE (Igrač 2)</button>
+    <label class="chk"><input type="checkbox" id="resume"><span>Host nastavlja spremljenu igru (uključuje samo Igrač 1).</span></label>
+    <label class="chk"><input type="checkbox" id="compat"><span>Način kompatibilnosti: uključi na oba uređaja ako se ne mogu spojiti. Traži dopuštenje za mikrofon (zvuk se ne snima i ne šalje) kako bi preglednik otkrio lokalnu IP adresu.</span></label>
+  </div>
+  <div class="card">
+    <h2>💾 Spremljena igra</h2>
+    <p id="saveInfo"></p>
+    <button class="b" id="bContinue">NASTAVI (1 ekran)</button>
+    <button class="b g" id="bImport">UVEZI .JSON</button>
+    <button class="b g" id="bExportMenu">IZVEZI .JSON</button>
+    <input type="file" id="fileIn" accept=".json,application/json" class="hide">
+    <div class="status" id="saveStat"></div>
+  </div>
+  <div class="card">
+    <h2>🎮 Lokalni test (1 ekran)</h2>
+    <p>Tipkovnica: <b>P1</b> WASD + Razmaknica, <b>P2</b> strelice + Enter. Na dodir: dvije odvojene kontrole.</p>
+    <button class="b" id="bLocal">IGRAJ NA ISTOM UREĐAJU</button>
+  </div>
+  <div class="card">
+    <p>🔵🟠 Stanite <b>istovremeno</b> svaki na svoju runu da otključate vrata. Pobijte neprijatelje i zajedno stanite na izlaz.<br>⚡ Lasere i ponore: jedan drži ploču <b>A</b>, drugi prelazi i aktivira prekidač <b>B</b>.<br>🎁 Škrinju otvaraju samo oba igrača. Novo oružje uzimaš akcijskom tipkom.<br>❤️ Palog suborca oživljavaš stajanjem u njegovu krugu.<br>👑 Bossov štit gleda u metu: drugi ga igrač napada s leđa. Ne držite se preblizu!</p>
+  </div>
+</div>
+
+<div id="hostScr" class="screen">
+  <h2>Igrač 1 (Host)</h2>
+  <div class="card">
+    <p><b>1.</b> Igrač 2 neka skenira ovaj QR kod.</p>
+    <canvas id="offerQR" class="qr hide"></canvas>
+  </div>
+  <div class="card">
+    <p><b>2.</b> Zatim ti skeniraj QR kod s mobitela Igrača 2.</p>
+    <button class="b o" id="bScanAnswer" disabled>📷 SKENIRAJ ODGOVOR</button>
+    <details id="hostManual">
+      <summary>Ručno spajanje (rezerva)</summary>
+      <textarea id="offerOut" readonly placeholder="Generiram kod..."></textarea>
+      <button class="b" id="copyOffer" disabled>KOPIRAJ KOD</button>
+      <textarea id="answerIn" placeholder="Zalijepi odgovor ovdje" autocomplete="off" spellcheck="false"></textarea>
+      <button class="b o" id="bConnect" disabled>POVEŽI</button>
+    </details>
+  </div>
+  <div class="status" id="hostStat"></div>
+  <button class="b g back">NATRAG</button>
+</div>
+
+<div id="joinScr" class="screen">
+  <h2>Igrač 2 (Gost)</h2>
+  <div class="card">
+    <p><b>1.</b> Skeniraj QR kod s mobitela Igrača 1.</p>
+    <button class="b o" id="bScanOffer">📷 SKENIRAJ KOD IGRAČA 1</button>
+  </div>
+  <div class="card">
+    <p><b>2.</b> Pokaži ovaj QR Igraču 1. Igra kreće automatski.</p>
+    <canvas id="answerQR" class="qr hide"></canvas>
+  </div>
+  <div class="card">
+    <details id="joinManual">
+      <summary>Ručno spajanje (rezerva)</summary>
+      <textarea id="offerIn" placeholder="Zalijepi kod Igrača 1" autocomplete="off" spellcheck="false"></textarea>
+      <button class="b o" id="bGen">GENERIRAJ ODGOVOR</button>
+      <textarea id="answerOut" readonly placeholder="Ovdje će biti odgovor"></textarea>
+      <button class="b" id="copyAnswer" disabled>KOPIRAJ ODGOVOR</button>
+    </details>
+  </div>
+  <div class="status" id="joinStat"></div>
+  <button class="b g back">NATRAG</button>
+</div>
+
+<div id="scan">
+  <video id="scanVideo" playsinline muted></video>
+  <p id="scanText"></p>
+  <button class="b g" id="scanCancel">ODUSTANI</button>
+</div>
+
+<div id="over">
+  <h2 id="overT">GAME OVER</h2>
+  <p id="overP"></p>
+  <button class="b" id="bAgain">IGRAJ PONOVNO</button>
+  <button class="b o" id="bSave">💾 SPREMI IGRU</button>
+  <button class="b o" id="bLoad">📂 UČITAJ SPREMLJENO</button>
+  <button class="b g" id="bExport">IZVEZI .JSON</button>
+  <button class="b g" id="bMenu">GLAVNI IZBORNIK</button>
+  <div class="status" id="overStat"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const R1 = v => Math.round(v);
+const R2 = v => Math.round(v * 100) / 100;
+
+const PCOL = ['#2fe6ff', '#ffb12f'];
+const PR = 17;
+const WEAP = [
+  { name: 'Plasma Blaster', col: '#7df9ff', range: 480 },
+  { name: 'Scattergun', col: '#ffd36b', range: 330 },
+  { name: 'Cyber Katana', col: '#ff4fd8', range: 135 },
+  { name: 'Tesla Staff', col: '#a98bff', range: 400 }
+];
+const MAXLVL = 8;
+const ETYPE = ['rusher', 'blaster', 'turret', 'bomber', 'boss'];
+const EDEF = [
+  { r: 17, hp: 55, spd: 135, col: '#ff4d6d', gold: 4 },
+  { r: 18, hp: 65, spd: 95, col: '#c86bff', gold: 6 },
+  { r: 25, hp: 140, spd: 0, col: '#ffe14d', gold: 9 },
+  { r: 19, hp: 50, spd: 150, col: '#7dff6b', gold: 5 },
+  { r: 62, hp: 2400, spd: 75, col: '#ff2f7a', gold: 150 }
+];
+
+/* ---------- Zvuk ---------- */
+const Snd = (() => {
+  let ac = null, master, noiseBuf;
+  const last = {};
+  function init() {
+    if (!ac) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      ac = new C();
+      master = ac.createGain(); master.gain.value = .35; master.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume();
+  }
+  function tone(type, f0, f1, dur, vol, delay = 0) {
+    const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+  }
+  function noise(dur, vol, freq, type = 'lowpass') {
+    const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(80, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + .02);
+  }
+  const lib = {
+    blaster: () => tone('square', 880, 320, .07, .12),
+    scatter: () => { noise(.14, .35, 2600); tone('sawtooth', 220, 60, .1, .15); },
+    katana: () => noise(.13, .3, 6000, 'highpass'),
+    tesla: () => { tone('sawtooth', 1500, 120, .13, .13); noise(.09, .2, 5000, 'bandpass'); },
+    eshot: () => tone('triangle', 420, 180, .1, .12),
+    dash: () => { noise(.2, .25, 1800, 'bandpass'); tone('sine', 300, 900, .16, .2); },
+    switch: () => { tone('sine', 520, 520, .09, .3); tone('sine', 780, 780, .12, .3, .08); },
+    unlock: () => [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, f, .25, .35, i * .09)),
+    revive: () => [330, 440, 554, 660, 880].forEach((f, i) => tone('sine', f, f * 1.02, .22, .3, i * .07)),
+    explode: () => { noise(.45, .8, 1400); tone('sine', 120, 30, .4, .5); },
+    hit: () => tone('square', 190, 90, .05, .08),
+    block: () => tone('triangle', 1700, 1300, .05, .12),
+    hurt: () => tone('sawtooth', 200, 60, .2, .3),
+    coin: () => tone('sine', 1100, 1650, .08, .15),
+    pickup: () => { tone('square', 440, 880, .12, .18); tone('square', 660, 1320, .12, .14, .08); },
+    chest: () => [523, 659, 784, 1046].forEach((f, i) => tone('square', f, f, .14, .16, i * .07)),
+    down: () => tone('sawtooth', 420, 50, .7, .35),
+    warn: () => tone('square', 300, 300, .18, .12),
+    over: () => [392, 330, 262, 196].forEach((f, i) => tone('sawtooth', f, f * .95, .45, .25, i * .28))
+  };
+  const gap = { blaster: 70, hit: 60, block: 80, eshot: 80, coin: 50 };
+  function play(n) {
+    if (!ac || ac.state !== 'running') return;
+    const now = performance.now();
+    if (now - (last[n] || 0) < (gap[n] || 25)) return;
+    last[n] = now;
+    if (lib[n]) lib[n]();
+  }
+  return { init, play };
+})();
+addEventListener('pointerdown', () => Snd.init(), { capture: true });
+addEventListener('keydown', () => Snd.init(), { capture: true });
+
+/* ---------- Efekti (lokalni na oba uređaja) ---------- */
+let parts = [], rings = [], arcs = [], bolts = [], texts = [], ghosts = [], shake = 0;
+function clearFx() { parts = []; rings = []; arcs = []; bolts = []; texts = []; ghosts = []; shake = 0; }
+function burst(x, y, col, n, spd) {
+  for (let i = 0; i < n && parts.length < 450; i++) {
+    const a = Math.random() * TAU, s = rnd(.3, 1) * spd;
+    parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.25, .6), max: .6, col, r: rnd(1.5, 3.5) });
+  }
+}
+function playFx(e) {
+  const [k, a, b, c, d] = e;
+  if (k === 's') Snd.play(a);
+  else if (k === 'p') burst(a, b, c, d, 230);
+  else if (k === 'r') rings.push({ x: a, y: b, R: c, col: d, t: 0 });
+  else if (k === 'a') arcs.push({ x: a, y: b, ang: c, R: d, t: 0 });
+  else if (k === 'l') bolts.push({ pts: a, t: 0 });
+  else if (k === 't') texts.push({ x: a, y: b, s: c, col: d, t: 0 });
+  else if (k === 'q') shake = Math.max(shake, a);
+}
+
+/* ---------- Geometrija ---------- */
+function pushRect(e, r, rx, ry, rw, rh) {
+  const cx = clamp(e.x, rx, rx + rw), cy = clamp(e.y, ry, ry + rh);
+  let dx = e.x - cx, dy = e.y - cy;
+  const d2 = dx * dx + dy * dy;
+  if (d2 >= r * r) return false;
+  if (d2 > .0001) {
+    const d = Math.sqrt(d2);
+    e.x = cx + dx / d * r; e.y = cy + dy / d * r;
+  } else {
+    const l = e.x - rx, rr = rx + rw - e.x, t = e.y - ry, bt = ry + rh - e.y, m = Math.min(l, rr, t, bt);
+    if (m === l) e.x = rx - r; else if (m === rr) e.x = rx + rw + r; else if (m === t) e.y = ry - r; else e.y = ry + rh + r;
+  }
+  return true;
+}
+function barrierRects(room, open, off) {
+  const b = room.bar;
+  if (!b || off) return [];
+  if (b.kind === 'laser') return open ? [] : [[0, b.y, room.w, b.h]];
+  if (!open) return [[0, b.y, room.w, b.h]];
+  return [[0, b.y, b.bx, b.h], [b.bx + b.bw, b.y, room.w - b.bx - b.bw, b.h]];
+}
+function collide(e, r) {
+  const room = G.room;
+  let hit = false;
+  for (const w of room.walls) if (pushRect(e, r, w[0], w[1], w[2], w[3])) hit = true;
+  for (const w of barrierRects(room, G.bar.open, G.bar.off)) if (pushRect(e, r, w[0], w[1], w[2], w[3])) hit = true;
+  e.x = clamp(e.x, r + 20, room.w - r - 20);
+  e.y = clamp(e.y, r + 20, room.h - r - 20);
+  return hit;
+}
+function move(e, dx, dy, r) {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+  let hit = false;
+  for (let i = 0; i < n; i++) { e.x += dx / n; e.y += dy / n; if (collide(e, r)) hit = true; }
+  return hit;
+}
+const inRect = (x, y, w, pad = 0) => x > w[0] - pad && x < w[0] + w[2] + pad && y > w[1] - pad && y < w[1] + w[3] + pad;
+function segHitsRect(x1, y1, x2, y2, r) {
+  let t0 = 0, t1 = 1;
+  const dx = x2 - x1, dy = y2 - y1;
+  const p = [-dx, dx, -dy, dy], q = [x1 - r[0], r[0] + r[2] - x1, y1 - r[1], r[1] + r[3] - y1];
+  for (let i = 0; i < 4; i++) {
+    if (p[i] === 0) { if (q[i] < 0) return false; }
+    else {
+      const t = q[i] / p[i];
+      if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+      else { if (t < t0) return false; if (t < t1) t1 = t; }
+    }
+  }
+  return true;
+}
+const los = (a, b) => !G.room.walls.some(w => segHitsRect(a.x, a.y, b.x, b.y, w));
+
+/* ---------- Generiranje soba ---------- */
+function genRoom(type) {
+  const boss = type === 'boss';
+  const w = boss ? 1600 : irnd(14, 17) * 100, h = boss ? 1600 : irnd(15, 18) * 100;
+  const cx = w / 2;
+  const room = { type, w, h, walls: [], spikes: [], runes: [], bar: null, spawn: { x: cx, y: h - 170 }, exit: { x: cx, y: 120, r: 105 }, chest: null };
+  const swap = Math.random() < .5 ? -1 : 1;
+  const ry = boss ? 420 : 330;
+  room.runes = [{ x: cx - 255 * swap, y: ry + irnd(-30, 50) }, { x: cx + 255 * swap, y: ry + irnd(-30, 50) }];
+  if (type === 'laser' || type === 'chasm') {
+    const by = Math.round(h * .52);
+    const side = Math.random() < .5 ? -1 : 1;
+    room.bar = {
+      kind: type, y: by, h: type === 'laser' ? 36 : 130, bx: cx - 85, bw: 170,
+      a: { x: cx - 215 * side, y: by + (type === 'laser' ? 36 : 130) + 120 },
+      b: { x: cx + 190 * side, y: by - 140 }
+    };
+  }
+  const keep = [
+    [room.spawn.x, room.spawn.y, 230], [room.exit.x, room.exit.y, 220],
+    [room.runes[0].x, room.runes[0].y, 130], [room.runes[1].x, room.runes[1].y, 130]
+  ].map(k => ({ x: k[0], y: k[1], r: k[2] }));
+  if (room.bar) keep.push({ ...room.bar.a, r: 130 }, { ...room.bar.b, r: 130 });
+  const free = (x, y, rw, rh, gap) => {
+    if (x < 130 || y < 130 || x + rw > w - 130 || y + rh > h - 130) return false;
+    if (room.bar && y < room.bar.y + room.bar.h + 90 && y + rh > room.bar.y - 90) return false;
+    if (room.bar && type === 'chasm' && x < cx + 140 && x + rw > cx - 140 && y < room.bar.y + room.bar.h + 220 && y + rh > room.bar.y - 220) return false;
+    for (const k of keep) {
+      if (Math.hypot(k.x - clamp(k.x, x, x + rw), k.y - clamp(k.y, y, y + rh)) < k.r) return false;
+    }
+    for (const o of room.walls) if (x < o[0] + o[2] + gap && x + rw + gap > o[0] && y < o[1] + o[3] + gap && y + rh + gap > o[1]) return false;
+    return true;
+  };
+  if (boss) {
+    for (const [px, py] of [[360, 520], [1160, 520], [360, 1080], [1160, 1080]]) room.walls.push([px, py, 80, 80]);
+  } else {
+    const place = (count, dims) => {
+      let made = 0;
+      for (let i = 0; i < 400 && made < count; i++) {
+        const [rw, rh] = dims();
+        const x = irnd(130, w - 130 - rw), y = irnd(130, h - 130 - rh);
+        if (free(x, y, rw, rh, 105)) { room.walls.push([x, y, rw, rh]); made++; }
+      }
+    };
+    place(irnd(3, 5), () => Math.random() < .5 ? [irnd(240, 420), 46] : [46, irnd(220, 380)]);
+    place(irnd(8, 12), () => { const s = irnd(60, 105); return [s, s]; });
+  }
+  const nsp = boss ? 0 : type === 'traps' ? 16 : irnd(2, 5);
+  for (let i = 0; i < 500 && room.spikes.length < nsp; i++) {
+    const s = 90, x = irnd(130, w - 220), y = irnd(130, h - 220);
+    if (!free(x, y, s, s, 10)) continue;
+    if (room.spikes.some(o => Math.abs(o.x - x) < 120 && Math.abs(o.y - y) < 120)) continue;
+    room.spikes.push({ x, y, s, off: R2(Math.random() * 3) });
+  }
+  return room;
+}
+function freeSpot(room, r, test) {
+  for (let i = 0; i < 600; i++) {
+    const p = { x: rnd(90, room.w - 90), y: rnd(90, room.h - 90) };
+    if (room.walls.some(w => inRect(p.x, p.y, w, r + 25))) continue;
+    if (room.bar && p.y > room.bar.y - 70 && p.y < room.bar.y + room.bar.h + 70) continue;
+    if (test && !test(p)) continue;
+    return p;
+  }
+  return { x: room.w / 2, y: room.h * .35 };
+}
+function genFloor() {
+  const n = irnd(6, 8);
+  const mids = ['laser', 'chasm', 'traps', 'arena'];
+  while (mids.length < n - 2) mids.push(['laser', 'chasm', 'traps', 'arena', 'arena'][irnd(0, 4)]);
+  for (let i = mids.length - 1; i > 0; i--) { const j = irnd(0, i); [mids[i], mids[j]] = [mids[j], mids[i]]; }
+  return ['arena', ...mids.slice(0, n - 2), 'boss'];
+}
+
+/* ---------- Simulacija (host / lokalno) ---------- */
+let G = null, fxQueue = [], uid = 1, roomSeq = 0;
+function fx(...e) { playFx(e); if (Net.mode === 'host') fxQueue.push(e); }
+const sfx = n => fx('s', n);
+
+function newPlayer(i) {
+  return { i, x: 0, y: 0, hp: 120, max: 120, down: false, rev: 0, dashT: 0, cd: 0, inv: 0, dx: 0, dy: -1, aim: -Math.PI / 2, fireT: 0, w: { type: i, lvl: 1 }, near: null, press: 0 };
+}
+function newGame() {
+  clearFx();
+  G = { floor: 1, ri: 0, plan: genFloor(), gold: 0, players: [newPlayer(0), newPlayer(1)], phase: 'play', time: 0, chestCount: 0, kills: 0 };
+  loadRoom();
+}
+function loadRoom() {
+  const type = G.plan[G.ri];
+  const room = G.room = genRoom(type);
+  G.id = ++roomSeq;
+  Object.assign(G, { enemies: [], bullets: [], coins: [], pickups: [], chests: [], zones: [], spawnQ: [], rune: { p: 0, done: false }, bar: { open: false, off: false, p: 0 }, exitP: 0, banner: 2.6, roomT: 0 });
+  G.players.forEach((p, i) => {
+    p.x = room.spawn.x + (i ? 55 : -55); p.y = room.spawn.y;
+    p.dashT = 0; p.inv = 1.5; p.near = null;
+    if (p.down) { p.down = false; p.hp = p.max * .5; }
+    p.rev = 0;
+  });
+  const scale = 1 + (G.floor - 1) * .35 + G.ri * .06;
+  if (type === 'boss') {
+    addEnemy(4, room.w / 2, 720, scale);
+  } else {
+    const count = Math.min(22, 6 + G.ri * 2 + (G.floor - 1) * 2);
+    const turrets = G.ri === 0 ? 0 : Math.min(3, 1 + Math.floor(G.ri / 3));
+    for (let i = 0; i < count; i++) {
+      let t;
+      if (i < turrets) t = 2;
+      else if (G.ri === 0) t = i % 3 === 0 ? 1 : 0;
+      else t = [0, 0, 1, 1, 3][irnd(0, 4)];
+      const p = freeSpot(room, EDEF[t].r, q => dist(q, room.spawn) > 560 && dist(q, room.exit) > 160 && G.enemies.every(e => dist(e, q) > 90));
+      addEnemy(t, p.x, p.y, scale);
+    }
+  }
+  if (G.ri % 2 === 1 || type === 'boss' || G.ri === 0) {
+    let spot;
+    if (type === 'boss') spot = { x: room.w / 2, y: room.h - 420 };
+    else spot = freeSpot(room, 30, q => dist(q, room.spawn) > 250 && dist(q, room.spawn) < 800 && (!room.bar || q.y > room.bar.y + room.bar.h + 90) && room.runes.every(r => dist(r, q) > 150));
+    G.chests.push({ id: uid++, x: spot.x, y: spot.y, open: false, p: 0 });
+  }
+  if (Net.mode === 'host') Net.sendRoom();
+}
+function addEnemy(t, x, y, scale) {
+  const d = EDEF[t];
+  const hp = d.hp * scale;
+  const e = { id: uid++, t, x, y, r: d.r, hp, max: hp, scale, state: 0, st: 0, cool: rnd(.6, 2), ang: Math.PI / 2, kx: 0, ky: 0, awake: false, side: Math.random() < .5 ? -1 : 1, stuck: 0, flash: 0 };
+  if (t === 4) Object.assign(e, { target: 0, switchT: 6, atk: 0, cool: 2.5, closeT: 0, wave: 0, spiral: 0, spT: 0 });
+  G.enemies.push(e);
+  return e;
+}
+const alive = () => G.players.filter(p => !p.down);
+function nearestPlayer(e) {
+  let best = null, bd = 1e9;
+  for (const p of G.players) if (!p.down) { const d = dist(p, e); if (d < bd) { bd = d; best = p; } }
+  return best;
+}
+function damagePlayer(p, dmg) {
+  if (p.down || p.inv > 0 || G.phase !== 'play') return;
+  p.hp -= dmg; p.inv = .45;
+  sfx('hurt'); fx('p', R1(p.x), R1(p.y), PCOL[p.i], 10); fx('q', 7);
+  if (p.hp <= 0) {
+    p.hp = 0; p.down = true; p.rev = 0; p.dashT = 0; p.near = null;
+    sfx('down'); fx('r', R1(p.x), R1(p.y), 90, PCOL[p.i]);
+    fx('t', R1(p.x), R1(p.y - 40), 'P' + (p.i + 1) + ' JE PAO!', '#ff5572');
+    if (G.players.every(q => q.down)) { G.phase = 'over'; sfx('over'); }
+  }
+}
+function bossBlocks(e, sx, sy) { return Math.abs(angDiff(Math.atan2(sy - e.y, sx - e.x), e.ang)) < 1.15; }
+function damageEnemy(e, dmg, sx, sy, kb) {
+  if (e.hp <= 0) return;
+  e.awake = true;
+  if (e.t === 4 && bossBlocks(e, sx, sy)) {
+    dmg *= .12; sfx('block');
+    const a = Math.atan2(sy - e.y, sx - e.x);
+    fx('p', R1(e.x + Math.cos(a) * 74), R1(e.y + Math.sin(a) * 74), '#ffffff', 2);
+  } else sfx('hit');
+  e.hp -= dmg; e.flash = .08;
+  if (kb && e.t !== 4 && e.t !== 2) {
+    const a = Math.atan2(e.y - sy, e.x - sx);
+    e.kx += Math.cos(a) * kb; e.ky += Math.sin(a) * kb;
+    const m = Math.hypot(e.kx, e.ky);
+    if (m > 520) { e.kx *= 520 / m; e.ky *= 520 / m; }
+  }
+  if (e.hp <= 0) killEnemy(e);
+}
+function killEnemy(e) {
+  e.hp = 0; G.kills++;
+  const d = EDEF[e.t];
+  fx('p', R1(e.x), R1(e.y), d.col, e.t === 4 ? 90 : 18);
+  fx('r', R1(e.x), R1(e.y), e.r * 3, d.col);
+  const n = e.t === 4 ? 25 : irnd(1, 3);
+  for (let i = 0; i < n && G.coins.length < 90; i++) G.coins.push({ id: uid++, x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), v: Math.max(1, Math.round(d.gold / (e.t === 4 ? 6 : 2))), t: 0 });
+  if (e.t !== 4 && Math.random() < .09) G.pickups.push({ id: uid++, x: e.x, y: e.y, k: 2, wt: 0, lvl: 0, o: 2 });
+  if (e.t === 4) {
+    sfx('explode'); fx('q', 22); G.bullets = []; G.zones = [];
+    for (const o of G.enemies) if (o !== e && o.hp > 0) { o.hp = 0; fx('p', R1(o.x), R1(o.y), EDEF[o.t].col, 12); }
+    G.spawnQ = [];
+    fx('t', R1(e.x), R1(e.y), 'BOSS PORAŽEN!', '#ffe14d');
+  }
+}
+function explode(x, y, R, dmg) {
+  sfx('explode'); fx('r', R1(x), R1(y), R, '#ff9b3d'); fx('p', R1(x), R1(y), '#ff9b3d', 30); fx('q', 10);
+  for (const p of G.players) if (Math.hypot(p.x - x, p.y - y) < R + PR) damagePlayer(p, dmg);
+}
+function addBullet(x, y, ang, spd, o, dmg, r, life, kb = 0) {
+  if (G.bullets.length >= 230) return;
+  G.bullets.push({ id: uid++, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, o, dmg, r, life, kb });
+}
+function enemyShot(e, ang, spd, dmg = 9, r = 7) {
+  addBullet(e.x + Math.cos(ang) * (e.r * .8), e.y + Math.sin(ang) * (e.r * .8), ang, spd, 2, dmg * (1 + (G.floor - 1) * .18), r, 4);
+}
+
+function autoFire(p, dt) {
+  p.fireT -= dt;
+  const W = p.w, L = W.lvl;
+  const range = W.type === 2 ? 125 + L * 6 : WEAP[W.type].range;
+  let tgt = null, bd = 1e9;
+  for (const e of G.enemies) {
+    if (e.hp <= 0) continue;
+    const d = dist(p, e) - e.r;
+    if (d < range && d < bd && los(p, e)) { bd = d; tgt = e; }
+  }
+  let cut = null;
+  if (W.type === 2 && !tgt) cut = G.bullets.find(b => b.o === 2 && Math.hypot(b.x - p.x, b.y - p.y) < range);
+  const aimAt = tgt || cut;
+  if (aimAt) p.aim = Math.atan2(aimAt.y - p.y, aimAt.x - p.x);
+  if (!aimAt || p.fireT > 0) return;
+  const a = p.aim, mx = p.x + Math.cos(a) * 22, my = p.y + Math.sin(a) * 22;
+  if (W.type === 0) {
+    p.fireT = .21 - L * .012;
+    const dmg = 10 + 2.4 * (L - 1);
+    if (L >= 3) for (const s of [-1, 1]) addBullet(mx - Math.sin(a) * 7 * s, my + Math.cos(a) * 7 * s, a, 780, p.i, dmg * .66, 5, range / 780 + .08);
+    else addBullet(mx, my, a, 780, p.i, dmg, 5, range / 780 + .08);
+    if (L >= 6) for (const s of [-.17, .17]) addBullet(mx, my, a + s, 760, p.i, dmg * .45, 4, range / 760);
+    sfx('blaster');
+  } else if (W.type === 1) {
+    p.fireT = .74 - L * .03;
+    const n = 5 + Math.floor(L / 2);
+    for (let i = 0; i < n; i++) addBullet(mx, my, a + (i / (n - 1) - .5) * .62 + rnd(-.04, .04), rnd(620, 740), p.i, 8 + 1.6 * (L - 1), 4.5, range / 650, 130);
+    sfx('scatter');
+  } else if (W.type === 2) {
+    p.fireT = .4 - L * .018;
+    const dmg = 30 + 8 * (L - 1);
+    fx('a', R1(p.x), R1(p.y), R2(a), R1(range)); sfx('katana');
+    for (const e of G.enemies) {
+      if (e.hp <= 0 || dist(p, e) - e.r > range) continue;
+      if (Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), a)) < 1.35 && los(p, e)) damageEnemy(e, dmg, p.x, p.y, 220);
+    }
+    G.bullets = G.bullets.filter(b => {
+      if (b.o !== 2 || Math.hypot(b.x - p.x, b.y - p.y) > range + 12) return true;
+      if (Math.abs(angDiff(Math.atan2(b.y - p.y, b.x - p.x), a)) > 1.5) return true;
+      fx('p', R1(b.x), R1(b.y), '#ff4fd8', 3);
+      return false;
+    });
+  } else {
+    p.fireT = .52 - L * .022;
+    let dmg = 19 + 4.5 * (L - 1), from = p, cur = tgt;
+    const pts = [R1(mx), R1(my)], done = new Set(), jumps = 2 + Math.floor(L / 2);
+    for (let j = 0; j <= jumps && cur; j++) {
+      done.add(cur); pts.push(R1(cur.x), R1(cur.y));
+      damageEnemy(cur, dmg, from.x, from.y, 40);
+      from = cur; dmg *= .78;
+      let nx = null, nd = 240;
+      for (const e of G.enemies) if (e.hp > 0 && !done.has(e)) { const d = dist(from, e); if (d < nd && los(from, e)) { nd = d; nx = e; } }
+      cur = nx;
+    }
+    fx('l', pts); sfx('tesla');
+  }
+}
+
+function updatePlayer(p, inp, dt) {
+  p.cd = Math.max(0, p.cd - dt); p.inv = Math.max(0, p.inv - dt);
+  const pressed = inp.a !== p.press;
+  p.press = inp.a;
+  p.near = null;
+  if (p.down) return;
+  let mx = inp.x, my = inp.y;
+  const m = Math.hypot(mx, my);
+  if (m > 1) { mx /= m; my /= m; }
+  if (m > .15) { p.dx = mx / Math.min(m, 1); p.dy = my / Math.min(m, 1); const k = Math.hypot(p.dx, p.dy); p.dx /= k; p.dy /= k; }
+  let nd = 62;
+  for (const it of G.pickups) if (it.k === 0) { const d = dist(p, it); if (d < nd) { nd = d; p.near = it; } }
+  if (pressed) {
+    if (p.near) swapWeapon(p, p.near);
+    else if (p.cd <= 0) {
+      p.dashT = .18; p.cd = 1.15; p.inv = Math.max(p.inv, .32);
+      sfx('dash'); fx('p', R1(p.x), R1(p.y), PCOL[p.i], 10);
+    }
+  }
+  if (p.dashT > 0) { p.dashT -= dt; move(p, p.dx * 880 * dt, p.dy * 880 * dt, PR); }
+  else move(p, mx * 245 * dt, my * 245 * dt, PR);
+  autoFire(p, dt);
+}
+function swapWeapon(p, it) {
+  if (it.wt === p.w.type) {
+    p.w.lvl = Math.min(MAXLVL, Math.max(p.w.lvl + 1, it.lvl));
+    G.pickups.splice(G.pickups.indexOf(it), 1);
+  } else {
+    const old = p.w;
+    p.w = { type: it.wt, lvl: Math.min(MAXLVL, Math.max(it.lvl, old.lvl)) };
+    it.wt = old.type; it.lvl = old.lvl;
+  }
+  p.near = null;
+  sfx('pickup'); fx('t', R1(p.x), R1(p.y - 40), WEAP[p.w.type].name + ' Lv' + p.w.lvl, PCOL[p.i]);
+}
+
+function steer(e, tx, ty, spd, dt) {
+  let a = Math.atan2(ty - e.y, tx - e.x);
+  if (e.stuck > 0) { e.stuck -= dt; a += e.side * 1.35; }
+  const ox = e.x, oy = e.y;
+  let sx = 0, sy = 0;
+  for (const o of G.enemies) {
+    if (o === e || o.hp <= 0) continue;
+    const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), min = e.r + o.r + 4;
+    if (d < min && d > .1) { sx += dx / d * (min - d) * 4; sy += dy / d * (min - d) * 4; }
+  }
+  move(e, (Math.cos(a) * spd + sx) * dt, (Math.sin(a) * spd + sy) * dt, e.r);
+  if (e.stuck <= 0 && Math.hypot(e.x - ox, e.y - oy) < spd * dt * .4) {
+    e.stuck = rnd(.35, .8);
+    if (Math.random() < .35) e.side *= -1;
+  }
+}
+
+function updateEnemy(e, dt) {
+  e.flash = Math.max(0, e.flash - dt);
+  if (e.kx || e.ky) {
+    move(e, e.kx * dt, e.ky * dt, e.r);
+    const f = Math.exp(-8 * dt); e.kx *= f; e.ky *= f;
+    if (Math.abs(e.kx) + Math.abs(e.ky) < 4) e.kx = e.ky = 0;
+  }
+  const tp = nearestPlayer(e);
+  if (!tp) return;
+  const d = dist(e, tp);
+  if (!e.awake) {
+    if (G.roomT > 1 && (d < 520 || (d < 720 && los(e, tp)))) e.awake = true;
+    return;
+  }
+  if (e.t === 4) return updateBoss(e, dt);
+  const def = EDEF[e.t], spd = def.spd * (1 + (G.floor - 1) * .06);
+  e.cool -= dt; e.st -= dt;
+  if (e.t === 0) {
+    if (e.state === 0) {
+      e.ang = Math.atan2(tp.y - e.y, tp.x - e.x);
+      steer(e, tp.x, tp.y, spd, dt);
+      if (d < 270 && e.cool <= 0 && los(e, tp)) { e.state = 1; e.st = .55; }
+    } else if (e.state === 1) {
+      if (e.st > .15) e.ang = Math.atan2(tp.y - e.y, tp.x - e.x);
+      if (e.st <= 0) { e.state = 2; e.st = .48; }
+    } else {
+      const hit = move(e, Math.cos(e.ang) * 620 * dt, Math.sin(e.ang) * 620 * dt, e.r);
+      if (e.st <= 0 || hit) { e.state = 0; e.cool = rnd(1.1, 2); }
+    }
+    for (const p of G.players) if (dist(e, p) < e.r + PR) damagePlayer(p, e.state === 2 ? 17 : 8);
+  } else if (e.t === 1) {
+    const see = los(e, tp);
+    e.ang = Math.atan2(tp.y - e.y, tp.x - e.x);
+    if (!see || d > 380) steer(e, tp.x, tp.y, spd, dt);
+    else if (d < 230) steer(e, e.x * 2 - tp.x, e.y * 2 - tp.y, spd, dt);
+    else steer(e, e.x - Math.sin(e.ang) * 50 * e.side, e.y + Math.cos(e.ang) * 50 * e.side, spd * .55, dt);
+    if (e.cool <= 0 && see && d < 540) {
+      for (const s of G.floor > 1 || G.ri > 2 ? [-.2, 0, .2] : [0]) enemyShot(e, e.ang + s, 290);
+      sfx('eshot'); e.cool = rnd(1.5, 2.2);
+    }
+  } else if (e.t === 2) {
+    e.ang += dt * .8;
+    if (e.cool <= 0 && d < 680) {
+      const n = 12 + Math.min(8, G.floor * 2);
+      for (let i = 0; i < n; i++) enemyShot(e, e.ang + i / n * TAU, 185, 8);
+      sfx('eshot'); e.cool = 2.5;
+    }
+  } else if (e.t === 3) {
+    if (e.state === 0) {
+      steer(e, tp.x, tp.y, spd, dt);
+      if (d < 85) { e.state = 1; e.st = 1.05; sfx('warn'); }
+    } else {
+      steer(e, tp.x, tp.y, spd * .28, dt);
+      if (e.st <= 0) { e.hp = 0; G.kills++; explode(e.x, e.y, 130, 30); }
+    }
+  }
+}
+
+function updateBoss(e, dt) {
+  const frac = e.hp / e.max, rage = frac < .4 ? 1.35 : 1;
+  const [a, b] = G.players;
+  e.switchT -= dt;
+  if (G.players[e.target].down) { e.target = 1 - e.target; e.switchT = 4; }
+  else if (e.switchT <= 0 && !G.players[1 - e.target].down) {
+    e.target = 1 - e.target; e.switchT = 6 / rage;
+    sfx('warn'); fx('t', R1(e.x), R1(e.y - 90), 'META: P' + (e.target + 1), PCOL[e.target]);
+  }
+  const tp = G.players[e.target];
+  const want = Math.atan2(tp.y - e.y, tp.x - e.x);
+  if (e.state !== 2) e.ang += clamp(angDiff(want, e.ang), -1.5 * dt, 1.5 * dt);
+  e.st -= dt; e.cool -= dt * rage;
+  if (e.state === 1) {
+    if (e.st <= 0) { e.state = 2; e.st = .7; }
+  } else if (e.state === 2) {
+    const hit = move(e, Math.cos(e.ang) * 560 * dt, Math.sin(e.ang) * 560 * dt, e.r);
+    if (e.st <= 0 || hit) { e.state = 0; if (hit) { fx('q', 12); sfx('explode'); for (let i = 0; i < 14; i++) enemyShot(e, i / 14 * TAU, 210); } }
+  } else if (dist(e, tp) > 240) steer(e, tp.x, tp.y, EDEF[4].spd * rage, dt);
+
+  if (!a.down && !b.down && dist(a, b) < 230) e.closeT += dt; else e.closeT = Math.max(0, e.closeT - dt * 2);
+  if (e.closeT > 1.6) {
+    e.closeT = -1.8;
+    G.zones.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: 190, t: 0, dur: 1.15, dmg: 36 });
+    fx('t', R1(e.x), R1(e.y - 90), 'RAZDVOJITE SE!', '#ff5572'); sfx('warn');
+  }
+  if (e.spiral > 0) {
+    e.spiral -= dt; e.spT -= dt;
+    if (e.spT <= 0) {
+      e.spT = .11; e.wave += .27;
+      enemyShot(e, e.wave, 220); enemyShot(e, e.wave + Math.PI, 220);
+      sfx('eshot');
+    }
+  }
+  if (e.cool <= 0 && e.state === 0) {
+    const k = e.atk++ % 4;
+    e.cool = 2.4;
+    if (k === 0) { for (let i = -3; i <= 3; i++) enemyShot(e, want + i * .16, 330, 11, 8); sfx('eshot'); }
+    else if (k === 1) { const o = Math.random(); for (let i = 0; i < 22; i++) enemyShot(e, o + i / 22 * TAU, 200, 10); sfx('eshot'); }
+    else if (k === 2) { e.state = 1; e.st = .8; e.ang = want; sfx('warn'); }
+    else { e.spiral = 2; e.wave = want; e.cool = 3.2; }
+  }
+  const phase = frac < .3 ? 2 : frac < .65 ? 1 : 0;
+  if ((e.summoned || 0) < phase) {
+    e.summoned = (e.summoned || 0) + 1;
+    for (let i = 0; i < 4; i++) G.spawnQ.push({ t: i < 2 ? 0 : i === 2 ? 3 : 1, x: i % 2 ? e.x + 220 : e.x - 220, y: e.y + (i < 2 ? -120 : 120), scale: e.scale });
+    fx('t', R1(e.x), R1(e.y - 110), 'POJAČANJE!', '#ff9b3d');
+  }
+  for (const p of G.players) if (dist(e, p) < e.r + PR) damagePlayer(p, e.state === 2 ? 26 : 12);
+}
+
+function spikePhase(s, time) {
+  const t = (time + s.off) % 3;
+  return t < 1.7 ? 0 : t < 2.2 ? 1 : 2;
+}
+
+function step(dt, inputs) {
+  if (G.phase !== 'play') return;
+  G.time += dt; G.roomT += dt; G.banner = Math.max(0, G.banner - dt);
+  const room = G.room, [p1, p2] = G.players;
+
+  if (room.bar && !G.bar.off) {
+    const was = G.bar.open;
+    G.bar.open = alive().some(p => dist(p, room.bar.a) < 48);
+    if (was !== G.bar.open) sfx('switch');
+    const onB = alive().some(p => dist(p, room.bar.b) < 48);
+    G.bar.p = onB ? G.bar.p + dt / .6 : Math.max(0, G.bar.p - dt * 2);
+    if (G.bar.p >= 1) {
+      G.bar.off = true; G.bar.p = 1; sfx('unlock');
+      fx('t', R1(room.bar.b.x), R1(room.bar.b.y - 60), room.bar.kind === 'laser' ? 'LASERI UGAŠENI!' : 'MOST UČVRŠĆEN!', '#6bffb0');
+      fx('r', R1(room.bar.b.x), R1(room.bar.b.y), 160, '#6bffb0');
+    }
+  }
+
+  G.players.forEach((p, i) => updatePlayer(p, inputs[i], dt));
+  for (const p of G.players) collide(p, PR);
+
+  for (const p of G.players) {
+    if (!p.down) continue;
+    const o = G.players[1 - p.i];
+    if (!o.down && dist(p, o) < 75) {
+      p.rev += dt / 2.5;
+      if (p.rev >= 1) {
+        p.down = false; p.rev = 0; p.hp = p.max * .5; p.inv = 2;
+        sfx('revive'); fx('r', R1(p.x), R1(p.y), 130, '#6bffb0'); fx('p', R1(p.x), R1(p.y), '#6bffb0', 30);
+      }
+    } else p.rev = Math.max(0, p.rev - dt * .5);
+  }
+
+  for (const e of G.enemies) if (e.hp > 0) updateEnemy(e, dt);
+  for (const s of G.spawnQ) {
+    const e = addEnemy(s.t, clamp(s.x, 80, room.w - 80), clamp(s.y, 80, room.h - 80), s.scale);
+    collide(e, e.r); e.awake = true;
+    fx('r', R1(e.x), R1(e.y), 60, '#ff9b3d');
+  }
+  G.spawnQ = [];
+  G.enemies = G.enemies.filter(e => e.hp > 0);
+
+  const bars = [];
+  G.bullets = G.bullets.filter(b => {
+    b.life -= dt;
+    if (b.life <= 0) return false;
+    const steps = Math.ceil(Math.hypot(b.vx, b.vy) * dt / 10) || 1;
+    for (let s = 0; s < steps; s++) {
+      b.x += b.vx * dt / steps; b.y += b.vy * dt / steps;
+      if (b.x < 20 || b.y < 20 || b.x > room.w - 20 || b.y > room.h - 20 || room.walls.some(w => inRect(b.x, b.y, w))) {
+        bars.push(b); return false;
+      }
+      if (b.o === 2) {
+        for (const p of G.players) if (!p.down && p.dashT <= 0 && Math.hypot(p.x - b.x, p.y - b.y) < PR - 3 + b.r) {
+          if (p.inv <= 0) { damagePlayer(p, b.dmg); return false; }
+        }
+      } else {
+        for (const e of G.enemies) if (e.hp > 0 && Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r + (e.t === 4 ? 6 : 0)) {
+          damageEnemy(e, b.dmg, b.x - b.vx * .04, b.y - b.vy * .04, b.kb);
+          return false;
+        }
+      }
+    }
+    return true;
+  });
+  for (let i = 0; i < bars.length && i < 3; i++) fx('p', R1(bars[i].x), R1(bars[i].y), bars[i].o === 2 ? '#ff6b8a' : PCOL[bars[i].o], 3);
+  G.enemies = G.enemies.filter(e => e.hp > 0);
+
+  G.zones = G.zones.filter(z => {
+    z.t += dt;
+    if (z.t < z.dur) return true;
+    explode(z.x, z.y, z.r, z.dmg);
+    return false;
+  });
+
+  for (const s of room.spikes) if (spikePhase(s, G.time) === 2)
+    for (const p of G.players) if (p.x > s.x && p.x < s.x + s.s && p.y > s.y && p.y < s.y + s.s) damagePlayer(p, 12);
+
+  G.coins = G.coins.filter(c => {
+    c.t += dt;
+    c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= Math.exp(-5 * dt); c.vy *= Math.exp(-5 * dt);
+    const p = nearestPlayer(c);
+    if (p && c.t > .35) {
+      const d = dist(p, c), cleared = !G.enemies.length;
+      if (d < 24) { G.gold += c.v; sfx('coin'); return false; }
+      if (d < 150 || cleared) { const sp = cleared ? 700 : 420; c.x += (p.x - c.x) / d * sp * dt; c.y += (p.y - c.y) / d * sp * dt; }
+    }
+    return true;
+  });
+
+  G.pickups = G.pickups.filter(it => {
+    if (it.k === 1) {
+      const p = G.players[it.o];
+      if (!p.down && dist(p, it) < 34) {
+        if (p.w.lvl < MAXLVL) { p.w.lvl++; fx('t', R1(p.x), R1(p.y - 40), WEAP[p.w.type].name + ' +1 → Lv' + p.w.lvl, PCOL[p.i]); }
+        else { p.max += 10; p.hp = Math.min(p.max, p.hp + 30); fx('t', R1(p.x), R1(p.y - 40), '+10 MAX HP', PCOL[p.i]); }
+        sfx('pickup'); return false;
+      }
+    } else if (it.k === 2) {
+      for (const p of G.players) if (!p.down && p.hp < p.max && dist(p, it) < 34) {
+        p.hp = Math.min(p.max, p.hp + 30); sfx('pickup'); fx('t', R1(p.x), R1(p.y - 40), '+30 HP', '#6bffb0'); return false;
+      }
+    }
+    return true;
+  });
+
+  for (const c of G.chests) {
+    if (c.open) continue;
+    if (!p1.down && !p2.down && dist(p1, c) < 125 && dist(p2, c) < 125) c.p += dt / 1.0;
+    else c.p = Math.max(0, c.p - dt);
+    if (c.p >= 1) openChest(c);
+  }
+
+  if (!G.rune.done) {
+    const on = G.players.map((p, i) => !p.down && dist(p, room.runes[i]) < 52);
+    if (on[0] && on[1]) {
+      if (G.rune.p === 0) sfx('switch');
+      G.rune.p += dt / 1.5;
+      if (G.rune.p >= 1) {
+        G.rune.p = 1; G.rune.done = true; sfx('unlock');
+        fx('t', room.w / 2, 190, 'VRATA OTKLJUČANA!', '#6bffb0'); fx('r', room.w / 2, 40, 220, '#6bffb0');
+      }
+    } else G.rune.p = Math.max(0, G.rune.p - dt * 1.2);
+  }
+
+  if (G.rune.done && !G.enemies.length) {
+    const both = G.players.every(p => !p.down && dist(p, room.exit) < room.exit.r);
+    G.exitP = both ? G.exitP + dt / .9 : Math.max(0, G.exitP - dt * 2);
+    if (G.exitP >= 1) nextRoom();
+  } else G.exitP = 0;
+}
+function openChest(c) {
+  c.open = true; c.p = 1; G.chestCount++;
+  sfx('chest'); fx('p', R1(c.x), R1(c.y), '#ffe14d', 35); fx('r', R1(c.x), R1(c.y), 150, '#ffe14d');
+  const has = t => G.players.some(p => p.w.type === t) || G.pickups.some(i => i.k === 0 && i.wt === t);
+  const wt = !has(2) ? 2 : !has(3) ? 3 : irnd(0, 3);
+  const lvl = Math.min(MAXLVL, Math.max(p1lvl(), 1 + G.floor - 1));
+  const drop = (dx, dy, k, o, w = 0, l = 0) => {
+    const it = { id: uid++, x: c.x + dx, y: c.y + dy, k, o, wt: w, lvl: l };
+    collide(it, 16); G.pickups.push(it);
+  };
+  drop(0, 85, 0, 2, wt, lvl);
+  drop(-85, 10, 1, 0); drop(85, 10, 1, 1);
+  drop(-45, -70, 2, 2); drop(45, -70, 2, 2);
+  G.gold += 20 + G.floor * 5;
+}
+const p1lvl = () => Math.min(G.players[0].w.lvl, G.players[1].w.lvl);
+function nextRoom() {
+  G.ri++;
+  if (G.ri >= G.plan.length) {
+    G.floor++; G.ri = 0; G.plan = genFloor(); G.gold += 100;
+  }
+  for (const p of G.players) p.hp = Math.min(p.max, p.hp + p.max * (G.ri === 0 ? 1 : .22));
+  loadRoom();
+  sfx('unlock');
+}
+
+/* ---------- Spremanje (JSON) ---------- */
+const SAVE_KEY = 'twinlink.save.v1';
+let memSave = null;
+function makeSave() {
+  const state = { ...G, bullets: [], zones: [], spawnQ: [], players: G.players.map(p => ({ ...p, near: null })) };
+  return JSON.parse(JSON.stringify({ game: 'twin-link', version: 1, savedAt: new Date().toISOString(), uid, state }));
+}
+function validSave(d) {
+  const num = Number.isFinite, pos = o => !!o && num(o.x) && num(o.y);
+  const s = d && d.state, r = s && s.room;
+  return !!r && d.game === 'twin-link' && d.version === 1 && num(d.uid) &&
+    num(s.floor) && num(s.ri) && num(s.gold) && num(s.time) && Array.isArray(s.plan) && s.ri >= 0 && s.ri < s.plan.length &&
+    num(r.w) && num(r.h) && pos(r.spawn) && pos(r.exit) && Array.isArray(r.walls) && Array.isArray(r.spikes) &&
+    Array.isArray(r.runes) && r.runes.length === 2 && r.runes.every(pos) && (!r.bar || (pos(r.bar.a) && pos(r.bar.b))) &&
+    Array.isArray(s.players) && s.players.length === 2 && s.players.every(p => pos(p) && num(p.hp) && num(p.max) && !!p.w && !!WEAP[p.w.type] && num(p.w.lvl)) &&
+    ['enemies', 'coins', 'pickups', 'chests'].every(k => Array.isArray(s[k]) && s[k].every(pos)) &&
+    s.enemies.every(e => !!EDEF[e.t]) && !!s.rune && !!s.bar;
+}
+function readSave() {
+  let d = memSave;
+  if (!d) { try { d = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {} }
+  return validSave(d) ? d : null;
+}
+function writeSave(d) {
+  memSave = d;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); return true; } catch (e) { return false; }
+}
+function applySave(d) {
+  const s = JSON.parse(JSON.stringify(d.state));
+  clearFx(); fxQueue = [];
+  uid = Math.max(uid, d.uid);
+  G = Object.assign(s, { id: ++roomSeq, bullets: [], zones: [], spawnQ: [], phase: 'play', banner: 2.6 });
+  G.players.forEach((p, i) => {
+    const press = App.mode === 'host' && i === 1 ? Net.remote.a : pressCount[i];
+    Object.assign(p, { near: null, dashT: 0, inv: 2, press });
+  });
+  resetCams();
+  if (Net.mode === 'host') Net.sendRoom();
+}
+const saveLabel = d => 'Kat ' + d.state.floor + ', soba ' + (d.state.ri + 1) + '/' + d.state.plan.length + ' · zlato ' + d.state.gold + ' · ' + new Date(d.savedAt).toLocaleString('hr-HR');
+function refreshSaveUI() {
+  const d = readSave();
+  $('saveInfo').textContent = d ? saveLabel(d) : 'Nema spremljene igre.';
+  $('bContinue').disabled = $('bExportMenu').disabled = $('resume').disabled = !d;
+  if (!d) $('resume').checked = false;
+}
+function exportSave(d) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = 'twin-link-save-kat' + d.state.floor + '-soba' + (d.state.ri + 1) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+async function importSave(file) {
+  try {
+    if (file.size > 2e6) throw new Error('size');
+    const d = JSON.parse(await file.text());
+    if (!validSave(d)) throw new Error('format');
+    const stored = writeSave(d);
+    $('saveStat').textContent = stored ? '✔ Spremljena igra je uvezena.' : '✔ Uvezeno (vrijedi dok je stranica otvorena).';
+  } catch (e) { $('saveStat').textContent = 'Fajl nije ispravan TWIN LINK save.'; }
+  refreshSaveUI();
+}
+
+/* ---------- Snapshot ---------- */
+function snapshot() {
+  return {
+    rs: G.id, t: Math.round(G.time * 1000) / 1000,
+    pl: G.players.map(p => [R1(p.x), R1(p.y), Math.ceil(p.hp), p.max, p.down ? 1 : 0, R2(p.rev), R2(p.cd), R2(p.aim), p.w.type, p.w.lvl, p.dashT > 0 ? 1 : 0, p.near ? 1 : 0, p.inv > 0 ? 1 : 0]),
+    en: G.enemies.map(e => [e.id, R1(e.x), R1(e.y), e.t, R2(Math.max(0, e.hp / e.max)), e.state, R2(e.st), R2(e.ang), e.flash > 0 ? 1 : 0, e.t === 4 ? e.target : 0]),
+    bu: G.bullets.map(b => [b.id, R1(b.x), R1(b.y), b.o, b.r]),
+    co: G.coins.map(c => [c.id, R1(c.x), R1(c.y)]),
+    pk: G.pickups.map(i => [i.id, R1(i.x), R1(i.y), i.k, i.o, i.wt, i.lvl]),
+    ch: G.chests.map(c => [c.id, R1(c.x), R1(c.y), c.open ? 1 : 0, R2(c.p)]),
+    zn: G.zones.map(z => [R1(z.x), R1(z.y), z.r, R2(z.t / z.dur)]),
+    g: G.gold, rp: R2(G.rune.p), rd: G.rune.done ? 1 : 0, bo: G.bar.open ? 1 : 0, boff: G.bar.off ? 1 : 0, bp: R2(G.bar.p),
+    ex: R2(G.exitP), ov: G.phase === 'over' ? 1 : 0, bn: R2(G.banner), k: G.kills
+  };
+}
+
+/* ---------- QR generator (bajtni način, razina M, verzije 1-20) ---------- */
+const QR = (() => {
+  const ECC = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26];
+  const BLOCKS = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16];
+  const rawBytes = v => {
+    let r = (16 * v + 128) * v + 64;
+    if (v >= 2) { const a = Math.floor(v / 7) + 2; r -= (25 * a - 10) * a - 55; if (v >= 7) r -= 36; }
+    return Math.floor(r / 8);
+  };
+  const mul = (x, y) => {
+    let z = 0;
+    for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11d); z ^= ((y >>> i) & 1) * x; }
+    return z;
+  };
+  function divisor(deg) {
+    const res = new Array(deg).fill(0);
+    res[deg - 1] = 1;
+    let root = 1;
+    for (let i = 0; i < deg; i++) {
+      for (let j = 0; j < deg; j++) { res[j] = mul(res[j], root); if (j + 1 < deg) res[j] ^= res[j + 1]; }
+      root = mul(root, 2);
+    }
+    return res;
+  }
+  function remainder(data, div) {
+    const res = div.map(() => 0);
+    for (const b of data) {
+      const f = b ^ res.shift();
+      res.push(0);
+      div.forEach((c, i) => res[i] ^= mul(c, f));
+    }
+    return res;
+  }
+  function codewords(bytes, v) {
+    const cap = rawBytes(v) - ECC[v] * BLOCKS[v], bits = [];
+    const push = (val, n) => { for (let i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    push(4, 4); push(bytes.length, v < 10 ? 8 : 16);
+    for (const b of bytes) push(b, 8);
+    push(0, Math.min(4, cap * 8 - bits.length));
+    push(0, (8 - bits.length % 8) % 8);
+    for (let pad = 0xec; bits.length < cap * 8; pad ^= 0xec ^ 0x11) push(pad, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    const nb = BLOCKS[v], raw = rawBytes(v), short = nb - raw % nb, len = Math.floor(raw / nb) - ECC[v], div = divisor(ECC[v]);
+    const blocks = [], eccs = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const d = data.slice(k, k += len + (i < short ? 0 : 1));
+      blocks.push(d); eccs.push(remainder(d, div));
+    }
+    const out = [];
+    for (let i = 0; i <= len; i++) for (const b of blocks) if (i < b.length) out.push(b[i]);
+    for (let i = 0; i < ECC[v]; i++) for (const e of eccs) out.push(e[i]);
+    return out;
+  }
+  function penalty(m) {
+    const n = m.length;
+    let score = 0, dark = 0;
+    for (let pass = 0; pass < 2; pass++) for (let a = 0; a < n; a++) {
+      let line = '';
+      for (let b = 0; b < n; b++) line += (pass ? m[b][a] : m[a][b]) ? '1' : '0';
+      for (const run of line.match(/0{5,}|1{5,}/g) || []) score += run.length - 2;
+      for (let i = 0; i <= n - 11; i++) { const part = line.substr(i, 11); if (part === '10111010000' || part === '00001011101') score += 40; }
+    }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (m[y][x]) dark++;
+      if (x && y && m[y][x] === m[y - 1][x] && m[y][x] === m[y][x - 1] && m[y][x] === m[y - 1][x - 1]) score += 3;
+    }
+    return score + Math.floor(Math.abs(dark * 20 - n * n * 10) / (n * n)) * 10;
+  }
+  const MASKS = [
+    (x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => x * y % 2 + x * y % 3,
+    (x, y) => (x * y % 2 + x * y % 3) % 2, (x, y) => ((x + y) % 2 + x * y % 3) % 2
+  ];
+  function encode(text) {
+    const bytes = new TextEncoder().encode(text);
+    let v = 1;
+    while (v <= 20 && 4 + (v < 10 ? 8 : 16) + bytes.length * 8 > (rawBytes(v) - ECC[v] * BLOCKS[v]) * 8) v++;
+    if (v > 20) return null;
+    const n = v * 4 + 17;
+    const m = Array.from({ length: n }, () => new Array(n).fill(false));
+    const fn = Array.from({ length: n }, () => new Array(n).fill(false));
+    const set = (x, y, d) => { m[y][x] = !!d; fn[y][x] = true; };
+    for (let i = 0; i < n; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [n - 4, 3], [3, n - 4]])
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+        if (x >= 0 && x < n && y >= 0 && y < n) set(x, y, d !== 2 && d !== 4);
+      }
+    if (v > 1) {
+      const count = Math.floor(v / 7) + 2, stp = Math.ceil((v * 4 + 4) / (count * 2 - 2)) * 2, pos = [6];
+      for (let q = n - 7; pos.length < count; q -= stp) pos.splice(1, 0, q);
+      pos.forEach((y, i) => pos.forEach((x, j) => {
+        if ((i === 0 && j === 0) || (i === 0 && j === count - 1) || (i === count - 1 && j === 0)) return;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(x + dx, y + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }));
+    }
+    const format = mask => {
+      let rem = mask;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const bits = ((mask << 10) | rem) ^ 0x5412, b = i => (bits >>> i) & 1;
+      for (let i = 0; i <= 5; i++) set(8, i, b(i));
+      set(8, 7, b(6)); set(8, 8, b(7)); set(7, 8, b(8));
+      for (let i = 9; i < 15; i++) set(14 - i, 8, b(i));
+      for (let i = 0; i < 8; i++) set(n - 1 - i, 8, b(i));
+      for (let i = 8; i < 15; i++) set(8, n - 15 + i, b(i));
+      set(8, n - 8, true);
+    };
+    format(0);
+    if (v >= 7) {
+      let rem = v;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      const bits = (v << 12) | rem;
+      for (let i = 0; i < 18; i++) {
+        const a = n - 11 + i % 3, b = Math.floor(i / 3), d = (bits >>> i) & 1;
+        set(a, b, d); set(b, a, d);
+      }
+    }
+    const cw = codewords(bytes, v);
+    let k = 0;
+    for (let right = n - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? n - 1 - vert : vert;
+        if (!fn[y][x] && k < cw.length * 8) { m[y][x] = !!((cw[k >>> 3] >>> (7 - (k & 7))) & 1); k++; }
+      }
+    }
+    const apply = mask => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fn[y][x] && MASKS[mask](x, y) === 0) m[y][x] = !m[y][x]; };
+    let best = 0, bestScore = Infinity;
+    for (let mask = 0; mask < 8; mask++) {
+      apply(mask); format(mask);
+      const sc = penalty(m);
+      if (sc < bestScore) { bestScore = sc; best = mask; }
+      apply(mask);
+    }
+    apply(best); format(best);
+    return m;
+  }
+  function draw(canvas, text) {
+    const m = encode(text);
+    canvas.classList.toggle('hide', !m);
+    if (!m) return false;
+    const quiet = 4, scale = 8, size = (m.length + quiet * 2) * scale, g = canvas.getContext('2d');
+    canvas.width = canvas.height = size;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
+    g.fillStyle = '#000';
+    m.forEach((row, y) => row.forEach((d, x) => { if (d) g.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale); }));
+    return true;
+  }
+  return { encode, draw };
+})();
+
+/* ---------- QR skener (kamera + BarcodeDetector) ---------- */
+const Scanner = (() => {
+  let stream = null, session = 0;
+  async function problem() {
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return 'Skeniranje traži HTTPS adresu (npr. GitHub Pages).';
+    if (!window.BarcodeDetector) return 'Ovaj preglednik ne podržava čitanje QR koda. Otvori igru u Chromeu ili Samsung Internetu.';
+    try { if (!(await BarcodeDetector.getSupportedFormats()).includes('qr_code')) return 'Čitanje QR koda nije dostupno na ovom uređaju.'; }
+    catch (e) { return 'Čitanje QR koda nije dostupno na ovom uređaju.'; }
+    return '';
+  }
+  function stop() {
+    session++;
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    $('scanVideo').srcObject = null;
+    $('scan').classList.remove('show');
+  }
+  async function start(hint, accept, stat) {
+    stop();
+    const mine = session;
+    const why = await problem();
+    if (mine !== session) return;
+    if (why) { stat.textContent = why + ' Koristi ručno spajanje.'; return; }
+    $('scanText').textContent = hint;
+    $('scan').classList.add('show');
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 1280 } } });
+      if (mine !== session) { s.getTracks().forEach(t => t.stop()); return; }
+      stream = s;
+      const video = $('scanVideo');
+      video.srcObject = s;
+      await video.play();
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      const tick = async () => {
+        if (mine !== session) return;
+        let found = [];
+        try { found = await detector.detect(video); } catch (e) {}
+        if (mine !== session) return;
+        for (const code of found) {
+          const problemText = await accept.check(code.rawValue);
+          if (mine !== session) return;
+          if (!problemText) { stop(); if (navigator.vibrate) navigator.vibrate(80); accept.done(code.rawValue); return; }
+          $('scanText').textContent = problemText;
+        }
+        setTimeout(tick, 150);
+      };
+      tick();
+    } catch (e) {
+      if (mine !== session) return;
+      stop();
+      stat.textContent = e.name === 'NotAllowedError' ? 'Kamera nije dopuštena. Dopusti je u postavkama stranice ili koristi ručno spajanje.' : 'Kamera se ne može pokrenuti. Koristi ručno spajanje.';
+    }
+  }
+  async function permission() {
+    if (await problem()) return;
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+      s.getTracks().forEach(t => t.stop());
+    } catch (e) {}
+  }
+  return { start, stop, permission, problem };
+})();
+const codeCheck = type => async text => {
+  try { await unpackSDP(text, type); return ''; } catch (e) { return e.message; }
+};
+
+/* ---------- Mreža (WebRTC bez servera) ---------- */
+const Net = {
+  mode: 'none', pc: null, rel: null, fast: null, ping: 0, connected: false, seq: 0, lastSeq: 0, lastRecv: 0,
+  remote: { x: 0, y: 0, a: 0 }, buf: [], clientRoom: null, offset: null, pingTimer: null,
+  close() {
+    clearInterval(this.pingTimer);
+    const pc = this.pc;
+    this.pc = null; this.connected = false;
+    if (pc) { try { pc.close(); } catch (e) {} }
+    this.rel = this.fast = null; this.buf = []; this.clientRoom = null; this.offset = null;
+    this.seq = this.lastSeq = 0; this.ping = 0; this.remote = { x: 0, y: 0, a: 0 };
+  },
+  send(ch, obj) {
+    const c = ch === 'rel' ? this.rel : this.fast;
+    if (!c || c.readyState !== 'open') return;
+    if (ch === 'fast' && c.bufferedAmount > 65536) return;
+    try { c.send(JSON.stringify(obj)); } catch (e) {}
+  },
+  sendRoom() { fxQueue = []; this.send('rel', { k: 'room', room: G.room, id: G.id, floor: G.floor, ri: G.ri, plan: G.plan }); },
+  create() {
+    this.close();
+    const pc = this.pc = new RTCPeerConnection({ iceServers: [] });
+    const onState = () => {
+      if (this.pc !== pc) return;
+      const s = pc.connectionState || pc.iceConnectionState;
+      if (s === 'failed') this.lost('Spajanje nije uspjelo. Provjeri Wi-Fi i probaj način kompatibilnosti.');
+      else if (s === 'closed') this.lost('Veza zatvorena.');
+    };
+    pc.onconnectionstatechange = onState;
+    pc.oniceconnectionstatechange = onState;
+    return pc;
+  },
+  bind(ch) {
+    if (ch.label === 'rel') this.rel = ch; else this.fast = ch;
+    const pc = this.pc;
+    const ready = () => {
+      if (this.pc !== pc || this.connected) return;
+      if (this.rel && this.fast && this.rel.readyState === 'open' && this.fast.readyState === 'open') this.onReady();
+    };
+    ch.onopen = ready;
+    ch.onclose = () => { if (this.pc === pc) this.lost('Drugi igrač je prekinuo vezu.'); };
+    ch.onmessage = ev => { if (this.pc !== pc) return; let m; try { m = JSON.parse(ev.data); } catch (e) { return; } this.onMsg(m); };
+    if (ch.readyState === 'open') setTimeout(ready, 0);
+  },
+  onReady() {
+    this.connected = true; this.lastRecv = performance.now();
+    this.pingTimer = setInterval(() => {
+      this.send('fast', { k: 'ping', ts: performance.now() });
+    }, 800);
+    startPlay(this.mode);
+  },
+  lost(msg) {
+    const was = this.connected;
+    if (was) { this.close(); showOver('VEZA PREKINUTA', msg, false); App.playing = false; $('bLoad').style.display = 'none'; }
+    else { $('hostStat').textContent = msg; $('joinStat').textContent = msg; }
+  },
+  onMsg(m) {
+    this.lastRecv = performance.now();
+    if (m.k === 'ping') this.send('fast', { k: 'pong', ts: m.ts });
+    else if (m.k === 'pong') this.ping = Math.round(performance.now() - m.ts);
+    else if (this.mode === 'host') {
+      if (m.k === 'in') {
+        if (m.n <= this.lastSeq) return;
+        this.lastSeq = m.n;
+        this.remote = { x: clamp(+m.x || 0, -1, 1), y: clamp(+m.y || 0, -1, 1), a: m.a | 0 };
+      } else if (m.k === 'again' && G && G.phase === 'over') restart();
+    } else {
+      if (m.k === 'room') { this.clientRoom = m; this.buf = []; this.offset = null; clearFx(); }
+      else if (m.k === 'fx') m.l.forEach(playFx);
+      else if (m.k === 's') {
+        if (m.n <= this.lastSeq) return;
+        this.lastSeq = m.n;
+        const s = m.s;
+        if (!this.clientRoom || s.rs !== this.clientRoom.id) return;
+        const off = performance.now() / 1000 - s.t;
+        if (this.offset === null || Math.abs(off - this.offset) > .5) this.offset = off;
+        else this.offset += (off - this.offset) * (off < this.offset ? .2 : .02);
+        this.buf.push(s);
+        if (this.buf.length > 20) this.buf.shift();
+      }
+    }
+  },
+  interpolated() {
+    const B = this.buf;
+    if (!B.length) return null;
+    const rt = performance.now() / 1000 - this.offset - .075;
+    let a = B[0], b = B[0];
+    for (let i = B.length - 1; i >= 0; i--) if (B[i].t <= rt) { a = B[i]; b = B[i + 1] || B[i]; break; }
+    const f = b.t > a.t ? clamp((rt - a.t) / (b.t - a.t), 0, 1) : 0;
+    const latest = B[B.length - 1];
+    const mix = (la, lb, ix) => {
+      const m = new Map(la.map(v => [v[0], v]));
+      return lb.map(v => {
+        const o = m.get(v[0]);
+        if (!o) return v;
+        const r = v.slice();
+        r[ix] = lerp(o[ix], v[ix], f); r[ix + 1] = lerp(o[ix + 1], v[ix + 1], f);
+        return r;
+      });
+    };
+    const pl = b.pl.map((v, i) => { const r = v.slice(); r[0] = lerp(a.pl[i][0], v[0], f); r[1] = lerp(a.pl[i][1], v[1], f); return r; });
+    return { ...b, t: lerp(a.t, b.t, f), pl, en: mix(a.en, b.en, 1), bu: mix(a.bu, b.bu, 1), co: mix(a.co, b.co, 1), ov: latest.ov, g: latest.g };
+  }
+};
+
+const hexToBytes = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16));
+const toB64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/=+$/, '');
+const fromB64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const UUID_LOCAL = /^([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\.local$/i;
+function packAddress(a) {
+  const m = a.match(UUID_LOCAL);
+  return m ? '*' + toB64(hexToBytes(m.slice(1).join(''))) : a;
+}
+function unpackAddress(a) {
+  if (a[0] !== '*') return a;
+  const h = Array.from(fromB64(a.slice(1)), b => b.toString(16).padStart(2, '0')).join('');
+  return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-') + '.local';
+}
+// Kratki kod nosi samo ono što se razlikuje od spajanja do spajanja; ostatak SDP-a je stalan.
+function packSDP(desc) {
+  const sdp = desc.sdp;
+  const get = re => { const m = sdp.match(re); if (!m) throw new Error('Nepotpun opis veze.'); return m[1]; };
+  const ufrag = get(/^a=ice-ufrag:(\S+)/m), pwd = get(/^a=ice-pwd:(\S+)/m);
+  const fp = toB64(hexToBytes(get(/^a=fingerprint:sha-256 (\S+)/mi).replace(/:/g, '')));
+  const setup = { actpass: 'x', active: 'a', passive: 'p' }[get(/^a=setup:(\S+)/m)];
+  const found = [];
+  for (const m of sdp.matchAll(/^a=candidate:\S+ 1 udp (\d+) (\S+) (\d+) typ host/gmi)) {
+    const [, prio, addr, port] = m;
+    if (!found.some(c => c.addr === addr && c.port === port)) found.push({ prio: +prio, addr, port });
+  }
+  if (!found.length) throw new Error('Nema lokalne mrežne adrese. Provjeri je li Wi-Fi uključen.');
+  found.sort((a, b) => (a.addr.includes(':') - b.addr.includes(':')) || b.prio - a.prio);
+  const list = found.slice(0, 4).map(c => packAddress(c.addr) + ',' + c.port).join(';');
+  return ['TL2', desc.type === 'offer' ? 'o' : 'r', setup, ufrag, pwd, fp, list].join('|');
+}
+function unpackSDP(code, expect) {
+  return Promise.resolve().then(() => {
+    code = String(code).replace(/\s+/g, '');
+    const at = code.indexOf('TL2|');
+    if (at < 0) throw new Error('Ovo nije TWIN LINK kod. Kopiraj ga ili skeniraj u cijelosti.');
+    const part = code.slice(at).split('|');
+    let sdp, type;
+    try {
+      const [, kind, setup, ufrag, pwd, fp, list] = part;
+      type = kind === 'o' ? 'offer' : 'answer';
+      const finger = Array.from(fromB64(fp), b => b.toString(16).padStart(2, '0').toUpperCase());
+      const role = { x: 'actpass', a: 'active', p: 'passive' }[setup];
+      if (part.length !== 7 || finger.length !== 32 || !role || !ufrag || pwd.length < 22) throw new Error();
+      const cands = list.split(';').map((c, i) => {
+        const [addr, port] = c.split(',');
+        if (!addr || !/^\d{1,5}$/.test(port)) throw new Error();
+        return 'a=candidate:' + (i + 1) + ' 1 udp ' + (2122260223 - i * 256) + ' ' + unpackAddress(addr) + ' ' + port + ' typ host';
+      });
+      sdp = ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+        ...cands, 'a=end-of-candidates', 'a=ice-ufrag:' + ufrag, 'a=ice-pwd:' + pwd, 'a=fingerprint:sha-256 ' + finger.join(':'),
+        'a=setup:' + role, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', ''].join('\r\n');
+    } catch (e) { throw new Error('Kod je oštećen ili nepotpun.'); }
+    if (type !== expect) throw new Error(expect === 'offer' ? 'Ovo nije kod Igrača 1.' : 'Ovo nije odgovor Igrača 2.');
+    return { type, sdp };
+  });
+}
+function gathered(pc) {
+  return new Promise(res => {
+    if (pc.iceGatheringState === 'complete') return res();
+    const timer = setTimeout(res, 1500);
+    pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') { clearTimeout(timer); res(); } };
+  });
+}
+async function compatPermission(stat) {
+  if (!$('compat').checked) return;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+    s.getTracks().forEach(t => t.stop());
+  } catch (e) { stat.textContent = 'Mikrofon nije dopušten, nastavljam bez toga.'; }
+}
+async function hostCreate() {
+  showScreen('hostScr'); keepAwake();
+  $('offerOut').value = ''; $('answerIn').value = '';
+  $('copyOffer').disabled = $('bConnect').disabled = true;
+  $('offerQR').classList.add('hide');
+  $('bScanAnswer').disabled = true;
+  $('hostStat').textContent = 'Prikupljam ICE kandidate...';
+  const attempt = ++lobbyAttempt;
+  try {
+    await compatPermission($('hostStat'));
+    await Scanner.permission();
+    if (attempt !== lobbyAttempt) return;
+    const pc = Net.create(); Net.mode = 'host';
+    Net.bind(pc.createDataChannel('rel', { ordered: true }));
+    Net.bind(pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 }));
+    await pc.setLocalDescription(await pc.createOffer());
+    await gathered(pc);
+    if (Net.pc !== pc) return;
+    $('offerOut').value = packSDP(pc.localDescription);
+    QR.draw($('offerQR'), $('offerOut').value);
+    $('copyOffer').disabled = $('bConnect').disabled = $('bScanAnswer').disabled = false;
+    const why = await Scanner.problem();
+    if (why) $('hostManual').open = true;
+    $('hostStat').textContent = why ? why : 'QR kod je spreman.';
+  } catch (e) { $('hostStat').textContent = 'Greška: ' + e.message; }
+}
+async function hostConnect() {
+  const pc = Net.pc;
+  if (!pc) return;
+  try {
+    const ans = await unpackSDP($('answerIn').value, 'answer');
+    await pc.setRemoteDescription(ans);
+    $('bConnect').disabled = $('bScanAnswer').disabled = true;
+    $('hostStat').textContent = 'Spajam...';
+    setTimeout(() => { if (Net.pc === pc && !Net.connected) { $('hostStat').textContent = 'Još nema veze. Provjeri isti Wi-Fi (bez "guest" mreže i izolacije klijenata) ili kreiraj novu sobu u načinu kompatibilnosti.'; } }, 12000);
+  } catch (e) { $('hostStat').textContent = e.message; }
+}
+let lobbyAttempt = 0, joining = false;
+async function joinGenerate() {
+  if (joining) return;
+  joining = true;
+  const attempt = ++lobbyAttempt;
+  $('answerQR').classList.add('hide');
+  $('answerOut').value = ''; $('copyAnswer').disabled = true;
+  const stat = $('joinStat');
+  $('bGen').disabled = true;
+  try {
+    const offer = await unpackSDP($('offerIn').value, 'offer');
+    await compatPermission(stat);
+    if (attempt !== lobbyAttempt) { joining = false; return; }
+    stat.textContent = 'Generiram odgovor...';
+    const pc = Net.create(); Net.mode = 'client';
+    pc.ondatachannel = ev => Net.bind(ev.channel);
+    await pc.setRemoteDescription(offer);
+    await pc.setLocalDescription(await pc.createAnswer());
+    await gathered(pc);
+    if (Net.pc !== pc) { joining = false; return; }
+    $('answerOut').value = packSDP(pc.localDescription);
+    QR.draw($('answerQR'), $('answerOut').value);
+    setTimeout(() => $('answerQR').scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+    $('copyAnswer').disabled = false;
+    stat.textContent = 'Pokaži QR Igraču 1 i ostani na ovom ekranu.';
+  } catch (e) { stat.textContent = e.message; }
+  $('bGen').disabled = false;
+  joining = false;
+}
+async function copyText(id, btn) {
+  const ta = $(id), label = btn.textContent;
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch (e) {}
+  if (!ok) { ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length); try { ok = document.execCommand('copy'); } catch (e) {} }
+  btn.textContent = ok ? '✔ KOPIRANO' : 'Označi i kopiraj ručno';
+  setTimeout(() => btn.textContent = label, 1600);
+}
+
+/* ---------- Kontrole ---------- */
+const App = { playing: false, mode: 'menu' };
+const keys = {};
+const touch = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+const pressCount = [0, 0];
+let pads = [];
+function buildPads(mode) {
+  const ctrl = $('ctrl');
+  ctrl.innerHTML = '';
+  pads = [];
+  const ids = mode === 'local' ? [0, 1] : [mode === 'client' ? 1 : 0];
+  for (const pi of ids) {
+    touch[pi] = { x: 0, y: 0 };
+    const el = document.createElement('div');
+    el.className = 'pad';
+    el.style.setProperty('--c', PCOL[pi]);
+    el.innerHTML = '<div class="joy"><div class="hint"></div><div class="base"></div><div class="knob"></div></div><div class="actw"><div class="act"><span>DASH /\nINTERACT</span></div></div><div class="plabel">IGRAČ ' + (pi + 1) + '</div>';
+    ctrl.appendChild(el);
+    const joy = el.querySelector('.joy'), base = el.querySelector('.base'), knob = el.querySelector('.knob'), hint = el.querySelector('.hint'), act = el.querySelector('.act');
+    let pid = null, ox = 0, oy = 0;
+    const place = (n, x, y) => { n.style.left = x + 'px'; n.style.top = y + 'px'; };
+    const drag = ev => {
+      const r = joy.getBoundingClientRect(), R = 48;
+      let dx = ev.clientX - r.left - ox, dy = ev.clientY - r.top - oy;
+      const d = Math.hypot(dx, dy);
+      if (d > R * 1.5) { ox += dx / d * (d - R * 1.5); oy += dy / d * (d - R * 1.5); dx *= R * 1.5 / d; dy *= R * 1.5 / d; place(base, ox, oy); }
+      const k = Math.min(d, R), a = Math.atan2(dy, dx);
+      place(knob, ox + Math.cos(a) * k, oy + Math.sin(a) * k);
+      touch[pi] = d < 7 ? { x: 0, y: 0 } : { x: Math.cos(a) * k / R, y: Math.sin(a) * k / R };
+    };
+    joy.addEventListener('pointerdown', ev => {
+      if (pid !== null) return;
+      ev.preventDefault();
+      pid = ev.pointerId;
+      try { joy.setPointerCapture(pid); } catch (e) {}
+      const r = joy.getBoundingClientRect();
+      ox = ev.clientX - r.left; oy = ev.clientY - r.top;
+      base.style.display = knob.style.display = 'block'; hint.style.display = 'none';
+      place(base, ox, oy); drag(ev);
+    });
+    joy.addEventListener('pointermove', ev => { if (ev.pointerId === pid) drag(ev); });
+    const end = ev => {
+      if (ev.pointerId !== pid) return;
+      pid = null; touch[pi] = { x: 0, y: 0 };
+      base.style.display = knob.style.display = 'none'; hint.style.display = 'block';
+    };
+    joy.addEventListener('pointerup', end);
+    joy.addEventListener('pointercancel', end);
+    joy.addEventListener('lostpointercapture', end);
+    act.addEventListener('pointerdown', ev => { ev.preventDefault(); pressCount[pi]++; act.classList.add('on'); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => act.addEventListener(n, () => act.classList.remove('on')));
+    pads.push({ pi, act, span: act.firstChild, text: '' });
+  }
+}
+function updatePads(v) {
+  for (const pad of pads) {
+    const p = v.pl[pad.pi];
+    const use = !!p[11] && !p[4];
+    pad.act.style.setProperty('--p', use ? '360deg' : Math.round((1 - clamp(p[6] / 1.15, 0, 1)) * 360) + 'deg');
+    const txt = p[4] ? 'PAO\nSI' : use ? 'UZMI\nORUŽJE' : 'DASH /\nINTERACT';
+    if (txt !== pad.text) { pad.text = txt; pad.span.textContent = txt; }
+    pad.act.classList.toggle('use', use);
+  }
+}
+const GAMEKEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'NumpadEnter'];
+addEventListener('keydown', ev => {
+  if (!App.playing || !GAMEKEYS.includes(ev.code)) return;
+  ev.preventDefault();
+  if (!ev.repeat) {
+    const isP1 = ev.code === 'Space', isP2 = ev.code === 'Enter' || ev.code === 'NumpadEnter';
+    if (isP1 || isP2) pressCount[App.mode === 'local' ? (isP1 ? 0 : 1) : (App.mode === 'client' ? 1 : 0)]++;
+  }
+  keys[ev.code] = true;
+});
+addEventListener('keyup', ev => { keys[ev.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+function readInput(pi) {
+  const sets = [['KeyA', 'KeyD', 'KeyW', 'KeyS'], ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']];
+  const use = App.mode === 'local' ? [sets[pi]] : sets;
+  let x = 0, y = 0;
+  for (const s of use) { if (keys[s[0]]) x--; if (keys[s[1]]) x++; if (keys[s[2]]) y--; if (keys[s[3]]) y++; }
+  x = clamp(x, -1, 1); y = clamp(y, -1, 1);
+  if (!x && !y) { x = touch[pi].x; y = touch[pi].y; }
+  return { x: R2(x), y: R2(y), a: pressCount[pi] };
+}
+
+/* ---------- Render ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let VW = 300, VH = 500, DPR = 1;
+const cams = [0, 1].map(() => ({ x: 0, y: 0, z: .6, lx: 0, ly: 0, px: 0, py: 0, init: false }));
+const resetCams = () => cams.forEach(c => c.init = false);
+const HUD_H = 56;
+function viewports() {
+  const h = VH - HUD_H;
+  if (Net.mode !== 'local') return [{ i: Net.mode === 'client' ? 1 : 0, x: 0, y: HUD_H, w: VW, h }];
+  if (VW > h) return [0, 1].map(i => ({ i, x: i * VW / 2, y: HUD_H, w: VW / 2, h }));
+  return [0, 1].map(i => ({ i, x: 0, y: HUD_H + i * h / 2, w: VW, h: h / 2 }));
+}
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+  VW = $('view').clientWidth || innerWidth; VH = $('view').clientHeight || innerHeight * .75;
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+}
+addEventListener('resize', resize);
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+
+const glows = {};
+function glow(x, y, r, col, alpha = 1) {
+  let s = glows[col];
+  if (!s) {
+    s = glows[col] = document.createElement('canvas');
+    s.width = s.height = 64;
+    const g = s.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, col + 'cc'); gr.addColorStop(.35, col + '55'); gr.addColorStop(1, col + '00');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  }
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alpha;
+  ctx.drawImage(s, x - r, y - r, r * 2, r * 2);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+function circle(x, y, r, fill, stroke, lw = 2) {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function progress(x, y, r, p, col, lw = 6) {
+  if (p <= 0) return;
+  ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, p));
+  ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+}
+function label(s, x, y, col, size = 16, align = 'center') {
+  ctx.font = '800 ' + size + 'px system-ui,sans-serif'; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineJoin = 'round';
+  ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
+}
+function poly(x, y, r, n, rot, fill, stroke, lw = 2.5) {
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) { const a = rot + i / n * TAU; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function line(x1, y1, x2, y2, col, lw) {
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+}
+
+function updateCamera(c, v, vp, dt) {
+  const [x, y] = v.pl[vp.i];
+  const tz = clamp(Math.min(vp.w / 620, vp.h / 560), .46, 1.15);
+  if (!c.init) Object.assign(c, { x, y, z: tz, lx: 0, ly: 0, px: x, py: y, init: true });
+  let tlx = 0, tly = 0;
+  if (dt > 0) {
+    const vx = (x - c.px) / dt, vy = (y - c.py) / dt;
+    if (Math.hypot(vx, vy) < 1500) { tlx = clamp(vx / 245, -1, 1) * vp.w / tz * .16; tly = clamp(vy / 245, -1, 1) * vp.h / tz * .16; }
+  }
+  c.px = x; c.py = y;
+  const kl = 1 - Math.exp(-3 * dt);
+  c.lx += (tlx - c.lx) * kl; c.ly += (tly - c.ly) * kl;
+  c.z += (tz - c.z) * (1 - Math.exp(-5 * dt));
+  const k = 1 - Math.exp(-9 * dt);
+  c.x += (x + c.lx - c.x) * k;
+  c.y += (y + c.ly - c.y) * k;
+}
+
+function drawRoom(v, room, now) {
+  ctx.fillStyle = '#0a0d1a'; ctx.fillRect(0, 0, room.w, room.h);
+  ctx.strokeStyle = 'rgba(70,100,190,.13)'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let x = 0; x <= room.w; x += 80) { ctx.moveTo(x, 0); ctx.lineTo(x, room.h); }
+  for (let y = 0; y <= room.h; y += 80) { ctx.moveTo(0, y); ctx.lineTo(room.w, y); }
+  ctx.stroke();
+
+  for (const s of room.spikes) {
+    const ph = spikePhase(s, v.t);
+    ctx.fillStyle = ph === 2 ? 'rgba(255,50,80,.25)' : ph === 1 ? 'rgba(255,190,50,.18)' : 'rgba(120,130,170,.08)';
+    ctx.fillRect(s.x, s.y, s.s, s.s);
+    ctx.strokeStyle = ph === 2 ? '#ff3b5c' : ph === 1 ? '#ffbe32' : '#3a4262'; ctx.lineWidth = 2;
+    ctx.strokeRect(s.x, s.y, s.s, s.s);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) poly(s.x + 15 + i * 30, s.y + 15 + j * 30, ph === 2 ? 14 : 5, 3, -Math.PI / 2, ph === 2 ? '#ff6b82' : '#454d70');
+  }
+
+  const bar = room.bar;
+  if (bar) {
+    if (bar.kind === 'chasm') {
+      if (!v.boff) {
+        ctx.fillStyle = '#000'; ctx.fillRect(0, bar.y, room.w, bar.h);
+        line(0, bar.y, room.w, bar.y, '#7a3dff', 4); line(0, bar.y + bar.h, room.w, bar.y + bar.h, '#7a3dff', 4);
+        for (let i = 0; i < 30; i++) glow((i * 173 + now * 25) % room.w, bar.y + 25 + (i * 47) % (bar.h - 50), 16, '#7a3dff', .35);
+      }
+      if (v.bo || v.boff) {
+        ctx.fillStyle = '#12384a'; ctx.fillRect(bar.bx, bar.y - 6, bar.bw, bar.h + 12);
+        for (let y = bar.y; y < bar.y + bar.h; y += 22) line(bar.bx + 6, y + 8, bar.bx + bar.bw - 6, y + 8, '#2fe6ff', 3);
+        ctx.strokeStyle = '#6bffd0'; ctx.lineWidth = 4; ctx.strokeRect(bar.bx, bar.y - 6, bar.bw, bar.h + 12);
+      } else {
+        ctx.setLineDash([12, 12]); ctx.strokeStyle = 'rgba(47,230,255,.45)'; ctx.lineWidth = 3;
+        ctx.strokeRect(bar.bx, bar.y, bar.bw, bar.h); ctx.setLineDash([]);
+      }
+    } else {
+      for (let x = 30; x < room.w; x += 160) { ctx.fillStyle = '#39263f'; ctx.fillRect(x - 10, bar.y - 4, 20, bar.h + 8); }
+      if (!v.bo && !v.boff) {
+        for (let i = 0; i < 3; i++) {
+          const y = bar.y + 6 + i * 12, j = Math.sin(now * 20 + i * 2) * 2;
+          line(0, y + j, room.w, y - j, 'rgba(255,40,90,.3)', 9);
+          line(0, y + j, room.w, y - j, '#ff4d7a', 2.5);
+        }
+      }
+    }
+    const plate = (pt, name, on, prog) => {
+      const col = v.boff ? '#6bffb0' : on ? '#6bffd0' : '#ff5ca8';
+      glow(pt.x, pt.y, 85, col, .45);
+      poly(pt.x, pt.y, 48, 8, Math.PI / 8, 'rgba(20,25,50,.9)', col, 4);
+      label(v.boff ? '✔' : name, pt.x, pt.y, col, 28);
+      progress(pt.x, pt.y, 58, v.boff ? 0 : prog, '#fff');
+    };
+    plate(bar.a, 'A', v.bo, 0);
+    plate(bar.b, 'B', false, v.bp);
+    if (!v.boff) {
+      label('DRŽI: ' + (bar.kind === 'laser' ? 'gasi lasere' : 'spušta most'), bar.a.x, bar.a.y + 72, '#ffb3d4', 15);
+      label('TRAJNI PREKIDAČ', bar.b.x, bar.b.y - 70, '#ffb3d4', 15);
+    }
+  }
+
+  const doorCol = v.rd ? '#6bffb0' : '#ff4d6d';
+  room.runes.forEach((r, i) => {
+    const on = !v.pl[i][4] && Math.hypot(v.pl[i][0] - r.x, v.pl[i][1] - r.y) < 52;
+    const col = v.rd ? '#6bffb0' : PCOL[i];
+    glow(r.x, r.y, on ? 115 : 80, col, on ? .8 : .45);
+    circle(r.x, r.y, 52, 'rgba(255,255,255,.04)', col, 4);
+    circle(r.x, r.y, 38, null, col, 1.5);
+    poly(r.x, r.y, 36, 3, now * (i ? -1 : 1), null, col, 2);
+    poly(r.x, r.y, 36, 3, now * (i ? -1 : 1) + Math.PI, null, col, 2);
+    progress(r.x, r.y, 63, v.rd ? 0 : v.rp, '#fff', 7);
+    label('P' + (i + 1), r.x, r.y, col, 20);
+    const bp = v.rd ? 1 : v.rp;
+    if (bp > 0) {
+      const ex = lerp(r.x, room.w / 2, bp), ey = lerp(r.y, 34, bp);
+      line(r.x, r.y, ex, ey, col + '55', 12); line(r.x, r.y, ex, ey, col, 3);
+      glow(ex, ey, 26, col);
+    }
+  });
+
+  for (const [x, y, w, h] of room.walls) {
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x + 8, y + 10, w, h);
+    ctx.fillStyle = '#1a2042'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#4a63c8'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(130,160,255,.25)'; ctx.lineWidth = 1.5; ctx.strokeRect(x + 8, y + 8, w - 16, h - 16);
+  }
+  ctx.strokeStyle = '#33468f'; ctx.lineWidth = 22; ctx.strokeRect(9, 9, room.w - 18, room.h - 18);
+
+  const cx = room.w / 2;
+  ctx.fillStyle = '#05060c'; ctx.fillRect(cx - 90, 0, 180, 36);
+  glow(cx, 24, 130, doorCol, .55);
+  if (v.rd) {
+    ctx.fillStyle = doorCol; ctx.fillRect(cx - 90, 0, 16, 40); ctx.fillRect(cx + 74, 0, 16, 40);
+  } else {
+    ctx.fillStyle = '#3b1226'; ctx.fillRect(cx - 88, 0, 176, 36);
+    for (let i = -3; i <= 3; i++) line(cx + i * 25, 2, cx + i * 25, 34, doorCol, 5);
+  }
+  const ready = v.rd && !v.en.length;
+  const ex = room.exit;
+  ctx.setLineDash([14, 10]); ctx.lineDashOffset = -now * 30;
+  circle(ex.x, ex.y, ex.r, ready ? 'rgba(107,255,176,.12)' : null, ready ? '#6bffb0' : 'rgba(150,160,200,.25)', 3);
+  ctx.setLineDash([]);
+  progress(ex.x, ex.y, ex.r + 9, v.ex, '#fff', 8);
+  label(ready ? 'IZLAZ: OBA IGRAČA' : !v.rd ? 'ZAKLJUČANO' : 'PORAZI SVE NEPRIJATELJE', ex.x, ex.y + 40, ready ? '#6bffb0' : '#8890b5', 15);
+}
+
+function drawEnemy(v, e, now) {
+  const [, x, y, t, hp, state, st, ang, flash, target] = e;
+  const d = EDEF[t], col = flash ? '#ffffff' : d.col, r = d.r;
+  glow(x, y, r * 2.3, d.col, .55);
+  const dark = '#140a1c';
+  if (t === 0) {
+    if (state === 1) line(x, y, x + Math.cos(ang) * 290, y + Math.sin(ang) * 290, 'rgba(255,77,109,.45)', 5);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.moveTo(r + 7, 0); ctx.lineTo(-r, -r * .85); ctx.lineTo(-r * .45, 0); ctx.lineTo(-r, r * .85); ctx.closePath();
+    ctx.fillStyle = dark; ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.restore();
+  } else if (t === 1) {
+    poly(x, y, r + 3, 4, ang, dark, col, 3.5);
+    line(x, y, x + Math.cos(ang) * (r + 12), y + Math.sin(ang) * (r + 12), col, 6);
+    circle(x, y, 5, col);
+  } else if (t === 2) {
+    poly(x, y, r + 3, 8, 0, dark, col, 4);
+    for (let i = 0; i < 4; i++) { const a = ang + i * Math.PI / 2; line(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, col, 6); }
+    circle(x, y, 8, dark, col, 3);
+  } else if (t === 3) {
+    const blink = state === 1 && Math.sin(now * 35) > 0;
+    if (state === 1) { circle(x, y, 130, 'rgba(255,120,40,.1)', '#ff9b3d', 3); circle(x, y, 130 * clamp(1 - st / 1.05, 0, 1), 'rgba(255,120,40,.16)'); }
+    circle(x, y, r, blink ? '#ffffff' : dark, col, 3.5);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + now * 2; line(x + Math.cos(a) * r, y + Math.sin(a) * r, x + Math.cos(a) * (r + 7), y + Math.sin(a) * (r + 7), col, 3); }
+    circle(x, y, 6, blink ? '#ff3b3b' : col);
+  } else {
+    const tc = PCOL[target], p = v.pl[target];
+    ctx.setLineDash([10, 12]); line(x, y, p[0], p[1], tc + '77', 3); ctx.setLineDash([]);
+    circle(p[0], p[1], 34, null, tc, 3);
+    if (state === 1) line(x, y, x + Math.cos(ang) * 520, y + Math.sin(ang) * 520, 'rgba(255,47,122,.35)', 100);
+    poly(x, y, r, 10, now * .5, dark, col, 5);
+    poly(x, y, r * .66, 6, -now, null, '#8a1f55', 3);
+    for (const s of [-1, 1]) {
+      const px = x + Math.cos(ang + s * Math.PI / 2) * 28, py = y + Math.sin(ang + s * Math.PI / 2) * 28;
+      glow(px, py, 30, PCOL[s < 0 ? 0 : 1], .8); circle(px, py, 11, PCOL[s < 0 ? 0 : 1], '#fff', 2);
+    }
+    circle(x + Math.cos(ang) * 24, y + Math.sin(ang) * 24, 9, tc, '#fff', 2);
+    ctx.beginPath(); ctx.arc(x, y, r + 14, ang - 1.15, ang + 1.15); ctx.strokeStyle = tc + '55'; ctx.lineWidth = 15; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r + 14, ang - 1.15, ang + 1.15); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.stroke();
+  }
+  if (t !== 4 && hp < 1) {
+    ctx.fillStyle = '#000a'; ctx.fillRect(x - r, y - r - 13, r * 2, 5);
+    ctx.fillStyle = d.col; ctx.fillRect(x - r, y - r - 13, r * 2 * hp, 5);
+  }
+}
+
+let fxLive = true;
+function drawPlayer(v, i, now) {
+  const [x, y, , , down, rev, , aim, wt, , dashing, , inv] = v.pl[i];
+  const col = PCOL[i];
+  if (down) {
+    ctx.setLineDash([9, 8]); circle(x, y, 75, 'rgba(255,70,100,.08)', col, 3); ctx.setLineDash([]);
+    circle(x, y, PR, '#222638', '#78809c', 3);
+    line(x - 7, y - 7, x + 7, y + 7, '#ff4d6d', 4); line(x + 7, y - 7, x - 7, y + 7, '#ff4d6d', 4);
+    progress(x, y, 75, rev, '#6bffb0', 9);
+    label(rev > 0 ? 'OŽIVLJAVANJE ' + Math.floor(rev * 100) + '%' : 'P' + (i + 1) + ' PAO · priđi!', x, y - 92, '#ff8aa0', 18);
+    return;
+  }
+  if (dashing && fxLive && ghosts.length < 60) ghosts.push({ x, y, i, t: 0 });
+  glow(x, y, 58, col, .75);
+  ctx.globalAlpha = inv && Math.sin(now * 40) > 0 ? .5 : 1;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(aim);
+  const wc = WEAP[wt].col;
+  if (wt === 2) { line(8, 11, 42, 5, wc, 4); line(8, 11, 42, 5, '#fff', 1.5); }
+  else if (wt === 3) { line(2, 11, 32, 11, '#6a5aa8', 5); circle(35, 11, 6, wc, '#fff', 1.5); }
+  else if (wt === 1) { ctx.fillStyle = wc; ctx.fillRect(9, -8, 20, 7); ctx.fillRect(9, 1, 20, 7); }
+  else { ctx.fillStyle = wc; ctx.fillRect(10, -5, 21, 10); }
+  ctx.restore();
+  circle(x, y, PR, '#071322', col, 4);
+  if (i === 0) poly(x, y, 9, 4, aim, col);
+  else poly(x, y, 10, 3, aim, col);
+  circle(x + Math.cos(aim) * 5, y + Math.sin(aim) * 5, 3, '#fff');
+  ctx.globalAlpha = 1;
+  label('P' + (i + 1), x, y - 31, col, 14);
+}
+
+function drawWorld(v, room, dt, now) {
+  fxLive = dt > 0;
+  drawRoom(v, room, now);
+
+  for (const [, x, y, open, p] of v.ch) {
+    glow(x, y, 70, '#ffe14d', open ? .15 : .55);
+    ctx.fillStyle = '#35260a'; ctx.fillRect(x - 27, y - 19, 54, 38);
+    ctx.strokeStyle = open ? '#7a6a35' : '#ffe14d'; ctx.lineWidth = 3; ctx.strokeRect(x - 27, y - 19, 54, 38);
+    if (open) { ctx.fillStyle = '#0a0702'; ctx.fillRect(x - 22, y - 14, 44, 18); }
+    else {
+      line(x - 27, y - 5, x + 27, y - 5, '#ffe14d', 3); circle(x, y - 3, 6, '#ffe14d');
+      ctx.setLineDash([8, 10]); circle(x, y, 125, null, 'rgba(255,225,77,.3)', 2); ctx.setLineDash([]);
+      progress(x, y, 44, p, '#fff', 7);
+      label('ŠKRINJA · oba igrača', x, y - 42 - (p > 0 ? 16 : 0), '#ffe99a', 14);
+    }
+  }
+  for (const [, x, y] of v.co) { glow(x, y, 15, '#ffd000', .7); poly(x, y, 6, 4, now * 3, '#ffe14d', '#a87800', 1.5); }
+  for (const [, x, y, k, o, wt, lvl] of v.pk) {
+    const by = y + Math.sin(now * 4 + x) * 4;
+    if (k === 0) {
+      const c = WEAP[wt].col;
+      glow(x, by, 55, c, .8); poly(x, by, 23, 6, 0, '#0d1022', c, 3);
+      label(['PB', 'SG', 'KT', 'TS'][wt], x, by, c, 15);
+      label(WEAP[wt].name + ' Lv' + lvl, x, by + 38, c, 14);
+    } else if (k === 1) {
+      glow(x, by, 40, PCOL[o], .8); circle(x, by, 15, '#0d1022', PCOL[o], 3); label('+1', x, by, PCOL[o], 14);
+    } else {
+      glow(x, by, 32, '#4dff9a', .7); ctx.fillStyle = '#4dff9a'; ctx.fillRect(x - 4, by - 12, 8, 24); ctx.fillRect(x - 12, by - 4, 24, 8);
+    }
+  }
+  for (const [x, y, r, p] of v.zn) {
+    circle(x, y, r, 'rgba(255,40,90,.13)', '#ff3b6b', 4);
+    circle(x, y, r * p, 'rgba(255,40,90,.22)');
+  }
+
+  const a = v.pl[0], b = v.pl[1];
+  const ld = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1;
+  const fade = clamp(1 - (ld - 300) / 900, .25, 1);
+  ctx.beginPath(); ctx.moveTo(a[0], a[1]);
+  const nx = -(b[1] - a[1]) / ld, ny = (b[0] - a[0]) / ld;
+  for (let i = 1; i < 14; i++) {
+    const f = i / 14, w = Math.sin(now * 9 + i * 1.7) * 6;
+    ctx.lineTo(lerp(a[0], b[0], f) + nx * w, lerp(a[1], b[1], f) + ny * w);
+  }
+  ctx.lineTo(b[0], b[1]);
+  ctx.strokeStyle = '#96dcff'; ctx.globalAlpha = .2 * fade; ctx.lineWidth = 7; ctx.stroke();
+  ctx.globalAlpha = .8 * fade; ctx.lineWidth = 1.6; ctx.stroke(); ctx.globalAlpha = 1;
+
+  for (const e of v.en) drawEnemy(v, e, now);
+
+  ghosts = ghosts.filter(g => (g.t += dt) < .25);
+  for (const g of ghosts) {
+    ctx.globalAlpha = (1 - g.t / .25) * .4;
+    circle(g.x, g.y, PR, PCOL[g.i]);
+  }
+  ctx.globalAlpha = 1;
+  const order = a[4] ? [0, 1] : [1, 0];
+  for (const i of order) drawPlayer(v, i, now);
+
+  for (const [, x, y, o, r] of v.bu) {
+    const c = o === 2 ? '#ff3b6b' : PCOL[o];
+    glow(x, y, r * 3.2, c, .9);
+    circle(x, y, r * .75, o === 2 ? '#ffd0da' : '#ffffff', c, 2);
+  }
+
+  arcs = arcs.filter(s => (s.t += dt) < .18);
+  for (const s of arcs) {
+    const f = s.t / .18, end = s.ang - 1.35 + 2.7 * Math.min(1, f * 1.8);
+    ctx.globalAlpha = 1 - f;
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.R * .85, s.ang - 1.35, end); ctx.strokeStyle = '#ff4fd8'; ctx.lineWidth = 22; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.R * .93, s.ang - 1.35, end); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  bolts = bolts.filter(s => (s.t += dt) < .16);
+  for (const s of bolts) {
+    ctx.globalAlpha = 1 - s.t / .16;
+    ctx.beginPath(); ctx.moveTo(s.pts[0], s.pts[1]);
+    for (let i = 2; i < s.pts.length; i += 2) {
+      const x0 = s.pts[i - 2], y0 = s.pts[i - 1];
+      for (let k = 1; k <= 6; k++) ctx.lineTo(lerp(x0, s.pts[i], k / 6) + (k < 6 ? rnd(-13, 13) : 0), lerp(y0, s.pts[i + 1], k / 6) + (k < 6 ? rnd(-13, 13) : 0));
+    }
+    ctx.strokeStyle = '#8a63ff'; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  rings = rings.filter(s => (s.t += dt) < .45);
+  for (const s of rings) { ctx.globalAlpha = 1 - s.t / .45; circle(s.x, s.y, s.R * Math.sqrt(s.t / .45), null, s.col, 5); }
+  parts = parts.filter(p => (p.life -= dt) > 0);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const p of parts) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-3 * dt); p.vy *= Math.exp(-3 * dt);
+    ctx.globalAlpha = clamp(p.life / .35, 0, 1);
+    ctx.fillStyle = p.col; ctx.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2);
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  texts = texts.filter(s => (s.t += dt) < 1.7);
+  for (const s of texts) { ctx.globalAlpha = clamp((1.7 - s.t) * 2, 0, 1); label(s.s, s.x, s.y - s.t * 32, s.col, 20); }
+  ctx.globalAlpha = 1;
+}
+
+function drawHUD(v, meta, now) {
+  const room = meta.room;
+  ctx.fillStyle = 'rgba(5,7,16,.78)'; ctx.fillRect(0, 0, VW, 56);
+  const bw = Math.min(150, VW * .33);
+  for (let i = 0; i < 2; i++) {
+    const p = v.pl[i], x = i ? VW - 8 - bw : 8;
+    label('P' + (i + 1) + ' ' + (p[4] ? 'PAO' : p[2] + '/' + p[3]), i ? x + bw : x, 12, PCOL[i], 12, i ? 'right' : 'left');
+    ctx.fillStyle = '#1a1f36'; ctx.fillRect(x, 21, bw, 10);
+    const f = clamp(p[2] / p[3], 0, 1);
+    ctx.fillStyle = f < .3 && Math.sin(now * 10) > 0 ? '#ff4d6d' : PCOL[i];
+    ctx.fillRect(i ? x + bw * (1 - f) : x, 21, bw * f, 10);
+    ctx.strokeStyle = PCOL[i] + '88'; ctx.lineWidth = 1; ctx.strokeRect(x, 21, bw, 10);
+    label(WEAP[p[8]].name + ' Lv' + p[9], i ? x + bw : x, 43, '#b9c4ea', 10, i ? 'right' : 'left');
+  }
+  label('KAT ' + meta.floor, VW / 2, 12, '#fff', 13);
+  label('SOBA ' + (meta.ri + 1) + '/' + meta.plan.length, VW / 2, 28, '#b9c4ea', 11);
+  label('◆ ' + v.g, VW / 2, 44, '#ffe14d', 12);
+
+  const n = meta.plan.length;
+  for (let i = 0; i < n; i++) {
+    const x = 14 + i * 17, y = 68, boss = i === n - 1;
+    if (i) line(x - 12, y, x - 5, y, '#3a4670', 2);
+    poly(x, y, boss ? 7 : 5, 4, boss ? 0 : Math.PI / 4, i < meta.ri ? '#6bffb0' : i === meta.ri ? '#fff' : '#161c34', boss ? '#ff2f7a' : '#4a5788', 1.5);
+  }
+  let status, sc;
+  if (Net.mode === 'local') { status = '▣ 1 EKRAN'; sc = '#9fb0e0'; }
+  else {
+    const stale = performance.now() - Net.lastRecv > 2000;
+    sc = stale || Net.ping > 150 ? '#ff5572' : Net.ping > 60 ? '#ffd24d' : '#6bffb0';
+    status = '📶 ' + (stale ? 'čekam vezu...' : Net.ping + ' ms');
+  }
+  label(status, 8, 86, sc, 11, 'left');
+
+  const mw = Net.mode === 'local' ? Math.min(78, VW * .2) : Math.min(104, VW * .27), sc2 = mw / room.w, mh = room.h * sc2, mx = VW - mw - 8, my = 98;
+  miniBox = { x: mx, y: my, h: mh };
+  ctx.fillStyle = 'rgba(6,9,20,.6)'; ctx.fillRect(mx, my, mw, mh);
+  ctx.strokeStyle = '#3a4a86'; ctx.lineWidth = 1; ctx.strokeRect(mx, my, mw, mh);
+  const X = x => mx + x * sc2, Y = y => my + y * sc2;
+  ctx.fillStyle = '#4a5788';
+  for (const w of room.walls) ctx.fillRect(X(w[0]), Y(w[1]), Math.max(1, w[2] * sc2), Math.max(1, w[3] * sc2));
+  if (room.bar && !v.boff) {
+    ctx.fillStyle = room.bar.kind === 'laser' ? (v.bo ? '#ff4d7a33' : '#ff4d7a') : '#7a3dff';
+    ctx.fillRect(mx, Y(room.bar.y), mw, Math.max(2, room.bar.h * sc2));
+    if (v.bo && room.bar.kind === 'chasm') { ctx.fillStyle = '#2fe6ff'; ctx.fillRect(X(room.bar.bx), Y(room.bar.y), room.bar.bw * sc2, room.bar.h * sc2); }
+    label('A', X(room.bar.a.x), Y(room.bar.a.y), '#ff8ac0', 8); label('B', X(room.bar.b.x), Y(room.bar.b.y), '#ff8ac0', 8);
+  }
+  room.runes.forEach((r, i) => circle(X(r.x), Y(r.y), 3.5, null, v.rd ? '#6bffb0' : PCOL[i], 1.5));
+  ctx.fillStyle = v.rd ? '#6bffb0' : '#ff4d6d'; ctx.fillRect(X(room.w / 2 - 90), my, 180 * sc2, 3);
+  for (const c of v.ch) if (!c[3]) { ctx.fillStyle = '#ffe14d'; ctx.fillRect(X(c[1]) - 2.5, Y(c[2]) - 2.5, 5, 5); }
+  for (const e of v.en) circle(X(e[1]), Y(e[2]), e[3] === 4 ? 5 : 1.8, '#ff4d6d');
+  for (let i = 0; i < 2; i++) circle(X(v.pl[i][0]), Y(v.pl[i][1]), 3, PCOL[i], '#fff', .8);
+
+  const boss = v.en.find(e => e[3] === 4);
+  if (boss) {
+    const w = VW - 40;
+    label('TWIN GUARDIAN  ·  META: P' + (boss[9] + 1), VW / 2, VH - 36, PCOL[boss[9]], 13);
+    ctx.fillStyle = '#240a18'; ctx.fillRect(20, VH - 24, w, 12);
+    ctx.fillStyle = '#ff2f7a'; ctx.fillRect(20, VH - 24, w * boss[4], 12);
+    ctx.strokeStyle = '#ff8ab4'; ctx.strokeRect(20, VH - 24, w, 12);
+  } else {
+    const goal = room.bar && !v.boff ? 'Jedan na A, drugi prijeđe i aktivira B' : !v.rd ? 'Stanite istovremeno na svoje rune' : v.en.length ? 'Preostalo neprijatelja: ' + v.en.length : 'Zajedno u izlaznu zonu!';
+    label(goal, VW / 2, VH - 16, '#dfe8ff', 12);
+  }
+  for (let i = 0; i < 2; i++) {
+    const me = v.pl[i];
+    if (me[4] && !v.pl[1 - i][4]) label('P' + (i + 1) + ' treba pomoć!', VW / 2, VH - 60, '#ff7a92', 15);
+  }
+  if (v.bn > 0) {
+    const names = { arena: 'ARENA', laser: 'LASERSKA SOBA', chasm: 'PONOR', traps: 'SOBA ZAMKI', boss: 'CO-OP BOSS' };
+    ctx.globalAlpha = clamp(v.bn, 0, 1);
+    label(names[room.type], VW / 2, VH * .3, room.type === 'boss' ? '#ff2f7a' : '#fff', 28);
+    label('KAT ' + meta.floor + ' · SOBA ' + (meta.ri + 1), VW / 2, VH * .3 + 32, '#9fb0e0', 14);
+    if (Net.mode !== 'local') label('TI SI P' + (Net.mode === 'client' ? 2 : 1), VW / 2, VH * .3 + 58, PCOL[Net.mode === 'client' ? 1 : 0], 18);
+    ctx.globalAlpha = 1;
+  }
+}
+
+let miniBox = { x: 1e9, y: 0, h: 0 };
+function edgeArrow(c, vp, wx, wy, col, text) {
+  const cx = vp.x + vp.w / 2, cy = vp.y + vp.h / 2;
+  const dx = (wx - c.x) * c.z, dy = (wy - c.y) * c.z;
+  const hw = vp.w / 2 - 30, hh = vp.h / 2 - 48;
+  if (Math.abs(dx) <= vp.w / 2 - 8 && Math.abs(dy) <= vp.h / 2 - 8) return;
+  const f = Math.min(hw / (Math.abs(dx) || 1), hh / (Math.abs(dy) || 1));
+  let x = cx + dx * f;
+  const y = cy + dy * f, a = Math.atan2(dy, dx);
+  if (x > miniBox.x - 30 && y > miniBox.y - 20 && y < miniBox.y + miniBox.h + 24) x = miniBox.x - 30;
+  glow(x, y, 30, col, .8);
+  poly(x + Math.cos(a) * 8, y + Math.sin(a) * 8, 13, 3, a, col, '#000', 2);
+  label(text, x - Math.cos(a) * 22, y - Math.sin(a) * 18, col, 12);
+}
+
+function render(v, meta, dt) {
+  const now = performance.now() / 1000, room = meta.room;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.fillStyle = '#03040a'; ctx.fillRect(0, 0, VW, VH);
+  shake *= Math.exp(-9 * dt);
+  const sx = rnd(-1, 1) * shake, sy = rnd(-1, 1) * shake;
+  const vps = viewports();
+  vps.forEach((vp, n) => {
+    const c = cams[vp.i];
+    updateCamera(c, v, vp, dt);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(vp.x, vp.y, vp.w, vp.h); ctx.clip();
+    ctx.save();
+    ctx.translate(vp.x + vp.w / 2 + sx, vp.y + vp.h / 2 + sy); ctx.scale(c.z, c.z); ctx.translate(-c.x, -c.y);
+    drawWorld(v, room, n ? 0 : dt, now);
+    ctx.restore();
+    const o = v.pl[1 - vp.i], me = v.pl[vp.i];
+    const meters = Math.round(Math.hypot(o[0] - me[0], o[1] - me[1]) / 40);
+    edgeArrow(c, vp, o[0], o[1], o[4] ? '#ff4d6d' : PCOL[1 - vp.i], (o[4] ? 'POMOĆ ' : 'P' + (2 - vp.i) + ' ') + meters + ' m');
+    if (v.rd && !v.en.length) edgeArrow(c, vp, room.exit.x, room.exit.y, '#6bffb0', 'IZLAZ');
+    ctx.restore();
+  });
+  if (vps.length > 1) {
+    const b = vps[1];
+    if (b.x) line(b.x, HUD_H, b.x, VH, '#5a6bb0', 3); else line(0, b.y, VW, b.y, '#5a6bb0', 3);
+  }
+  drawHUD(v, meta, now);
+}
+
+/* ---------- Tijek igre ---------- */
+function showScreen(id) {
+  for (const s of document.querySelectorAll('.screen')) s.classList.toggle('show', s.id === id);
+}
+let paused = false;
+function showOver(title, text, again) {
+  paused = false;
+  $('overT').textContent = title; $('overP').textContent = text;
+  $('bAgain').style.display = again ? '' : 'none';
+  $('bAgain').disabled = false; $('bAgain').textContent = 'IGRAJ PONOVNO';
+  $('overStat').textContent = '';
+  setSaveButtons(!!G && Net.mode !== 'client', !!G && Net.mode !== 'client');
+  $('over').classList.add('show');
+}
+function setSaveButtons(canSave, canLoad) {
+  const alive = canSave && G.phase === 'play';
+  $('bSave').style.display = $('bExport').style.display = alive ? '' : 'none';
+  $('bLoad').style.display = canLoad ? '' : 'none';
+  $('bLoad').disabled = !readSave();
+}
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (App.playing || Net.pc)) keepAwake(); });
+let overShown = false, acc = 0, sendAcc = 0, prevT = performance.now(), clientRoomId = 0;
+function startPlay(mode, save) {
+  Scanner.stop();
+  App.mode = mode; App.playing = true; Net.mode = mode;
+  showScreen(''); $('over').classList.remove('show');
+  if (document.activeElement) document.activeElement.blur();
+  buildPads(mode); resize();
+  resetCams(); paused = false; overShown = false; acc = 0; sendAcc = 0; clientRoomId = 0;
+  pressCount[0] = pressCount[1] = 0;
+  fxQueue = [];
+  if (mode === 'host' && !save && $('resume').checked) save = readSave();
+  if (mode === 'client') clearFx(); else if (save) applySave(save); else newGame();
+  keepAwake();
+}
+function restart() {
+  overShown = false; paused = false; resetCams();
+  $('over').classList.remove('show');
+  pressCount[0] = pressCount[1] = 0; Net.remote.a = 0;
+  newGame();
+}
+function toMenu() {
+  Scanner.stop(); lobbyAttempt++;
+  $('offerQR').classList.add('hide'); $('answerQR').classList.add('hide');
+  App.playing = false; App.mode = 'menu';
+  Net.close(); Net.mode = 'none'; G = null;
+  $('over').classList.remove('show');
+  $('offerIn').value = $('answerOut').value = '';
+  $('copyAnswer').disabled = true;
+  $('joinStat').textContent = $('hostStat').textContent = '';
+  $('saveStat').textContent = '';
+  refreshSaveUI();
+  showScreen('menu');
+}
+function handleOver(v, floor, ri) {
+  if (v.ov && !overShown) {
+    overShown = true;
+    showOver('GAME OVER', 'Oba igrača su pala. Kat ' + floor + ', soba ' + (ri + 1) + '. Zlato: ' + v.g + ', pobijeđeno: ' + v.k, true);
+  } else if (!v.ov && overShown) {
+    overShown = false; $('over').classList.remove('show');
+  }
+}
+function simulate(dt) {
+  acc = Math.min(acc + dt, .2);
+  const STEP = 1 / 60;
+  while (acc >= STEP) {
+    const inputs = [readInput(0), App.mode === 'host' ? Net.remote : readInput(1)];
+    step(STEP, inputs);
+    acc -= STEP;
+  }
+}
+function netFlush(dt) {
+  sendAcc += dt;
+  if (sendAcc < 1 / 28) return;
+  sendAcc = Math.min(sendAcc - 1 / 28, 1 / 28);
+  if (App.mode === 'host') {
+    if (fxQueue.length) { Net.send('rel', { k: 'fx', l: fxQueue }); fxQueue = []; }
+    Net.send('fast', { k: 's', n: ++Net.seq, s: snapshot() });
+  } else if (App.mode === 'client') {
+    Net.send('fast', { k: 'in', n: ++Net.seq, ...readInput(1) });
+  }
+}
+function frame(t) {
+  requestAnimationFrame(frame);
+  const dt = clamp((t - prevT) / 1000, 0, .1);
+  prevT = t;
+  if (!App.playing) return;
+  let v, meta;
+  if (App.mode === 'client') {
+    netFlush(dt);
+    v = Net.interpolated();
+    meta = Net.clientRoom;
+    if (!v || !meta) {
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.fillStyle = '#03040a'; ctx.fillRect(0, 0, VW, VH);
+      label('Povezano! Čekam hosta...', VW / 2, VH / 2, '#6bffb0', 17);
+      return;
+    }
+    if (clientRoomId !== meta.id) { clientRoomId = meta.id; resetCams(); }
+  } else {
+    const before = G.id;
+    if (!(paused && App.mode === 'local')) simulate(dt);
+    if (before !== G.id) resetCams();
+    if (App.mode === 'host') netFlush(dt);
+    v = snapshot(); meta = G;
+  }
+  render(v, meta, dt);
+  updatePads(v);
+  handleOver(v, meta.floor, meta.ri);
+}
+setInterval(() => {
+  if (!App.playing || App.mode !== 'host' || !document.hidden) return;
+  simulate(.1); netFlush(.1);
+}, 100);
+
+$('bContinue').onclick = () => { const d = readSave(); if (d) { Net.close(); startPlay('local', d); } };
+$('bImport').onclick = () => $('fileIn').click();
+$('fileIn').onchange = e => { const f = e.target.files[0]; if (f) importSave(f); e.target.value = ''; };
+$('bExportMenu').onclick = () => { const d = readSave(); if (d) exportSave(d); };
+$('bSave').onclick = () => {
+  if (!G || G.phase !== 'play') return;
+  const stored = writeSave(makeSave());
+  $('overStat').textContent = stored ? '✔ Igra je spremljena.' : 'Preglednik ne dopušta trajno spremanje. Koristi IZVEZI .JSON.';
+  $('bLoad').disabled = false;
+};
+$('bExport').onclick = () => { if (G && G.phase === 'play') exportSave(makeSave()); };
+$('bLoad').onclick = () => {
+  const d = readSave();
+  if (!d || !App.playing) return;
+  applySave(d);
+  paused = false; overShown = false; acc = 0;
+  $('over').classList.remove('show');
+};
+$('bHost').onclick = hostCreate;
+$('bJoin').onclick = async () => {
+  Net.close(); showScreen('joinScr'); keepAwake();
+  const why = await Scanner.problem();
+  if (why) { $('joinManual').open = true; $('joinStat').textContent = why; }
+};
+$('bScanOffer').onclick = () => Scanner.start('Usmjeri kameru na QR kod Igrača 1', {
+  check: codeCheck('offer'),
+  done: text => { $('offerIn').value = text; joinGenerate(); }
+}, $('joinStat'));
+$('bScanAnswer').onclick = () => Scanner.start('Usmjeri kameru na QR kod Igrača 2', {
+  check: codeCheck('answer'),
+  done: text => { $('answerIn').value = text; hostConnect(); }
+}, $('hostStat'));
+$('scanCancel').onclick = () => Scanner.stop();
+document.addEventListener('visibilitychange', () => { if (document.hidden) Scanner.stop(); });
+$('bLocal').onclick = () => { Net.close(); startPlay('local'); };
+$('bConnect').onclick = hostConnect;
+$('bGen').onclick = joinGenerate;
+$('copyOffer').onclick = e => copyText('offerOut', e.currentTarget);
+$('copyAnswer').onclick = e => copyText('answerOut', e.currentTarget);
+document.querySelectorAll('.back').forEach(b => b.onclick = toMenu);
+$('bMenu').onclick = toMenu;
+$('quit').onclick = () => {
+  if (!App.playing) return toMenu();
+  if (overShown) return;
+  showOver('IZBORNIK', App.mode === 'local' ? 'Igra je pauzirana.' : 'Igra se i dalje odvija.', true);
+  paused = true; $('bAgain').textContent = 'NASTAVI';
+};
+$('bAgain').onclick = () => {
+  if (paused) { paused = false; $('over').classList.remove('show'); return; }
+  if (App.mode === 'client') { Net.send('rel', { k: 'again' }); $('bAgain').disabled = true; $('bAgain').textContent = 'Čekam hosta...'; }
+  else restart();
+};
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+if (location.hash === '#test') window.TL = { get G() { return G; }, Net, App, step, snapshot, nextRoom, damagePlayer, damageEnemy, openChest, genRoom, keys, cams, viewports, QR, Scanner, packSDP, unpackSDP };
+
+resize();
+refreshSaveUI();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
